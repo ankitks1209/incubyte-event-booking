@@ -1,0 +1,18 @@
+# Versions resolved in CPython 3.13.18 on macOS ARM64. Wheel hashes are pending.
+asgiref==3.13.0
+coverage==7.18.0
+Django==5.2.20
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+psycopg[binary]==3.3.10
+psycopg-binary==3.3.10
+Pygments==2.21.0
+PyJWT==2.15.1
+pytest==9.2.0
+pytest-cov==7.1.0
+pytest-django==4.14.0
+ruff==0.17.7
+sqlparse==0.6.1
