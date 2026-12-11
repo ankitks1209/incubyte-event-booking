@@ -1,0 +1,93 @@
+# Project Context — Incubyte Event Ticket Booking System
+
+## Status
+- Assessment: TDD Kata: Event Ticket Booking System (four-page official PDF).
+- Deadline: 13 December 2026, 22:00 IST; internal submission target 19:00 IST.
+- Planning approved in conversation; preparation of guidance files authorized. No application code, repository, dependencies, tests, or deployment have been created or verified by this handoff.
+- Next milestone: M1 — verify local environment and establish a fresh backend foundation. Frontend detailed design is deferred until backend API is working; frontend remains mandatory.
+- Learning goal: Ankit wants to learn Django through hands-on implementation and be able to explain all engineering decisions. Do not substitute FastAPI or blindly generate code.
+
+## Source of truth
+The original assessment PDF takes precedence over these planning documents. Keep a local copy available to the agent; do not assume permission to publish the PDF. The pre-placement FAQ emphasizes clean code, SOLID, thoughtful decisions, and product mindset; deployment and CI/CD are advantages, not mandatory deliverables.
+
+## Approved stack
+Python; Django 5.2 LTS (planned baseline, verify compatible Python and pin exact versions); Django REST Framework; Django ORM and migrations; PostgreSQL; Django Auth + Simple JWT; pytest, pytest-django, DRF APIClient, pytest-cov; Ruff; drf-spectacular (secondary); React, Vite, HTML5, CSS3, Tailwind; Vitest, React Testing Library, ESLint; Git/GitHub; GitHub Actions. No deployment provider selected. Verify environment and dependency compatibility before installing. No required frontend visual design selected.
+
+## Mandatory API scope
+Exact paths without trailing slash (ID placeholder is not literal):
+
+| Method | Path | Access |
+|---|---|---|
+| POST | /api/auth/register | Public |
+| POST | /api/auth/login | Public |
+| POST | /api/events | Admin |
+| GET | /api/events | Authenticated |
+| GET | /api/events/search | Authenticated |
+| PUT | /api/events/:id | Admin |
+| DELETE | /api/events/:id | Admin |
+| POST | /api/events/:id/book | Authenticated |
+| POST | /api/events/:id/add-seats | Admin |
+| GET | /api/bookings/me | Authenticated |
+| POST | /api/bookings/:id/cancel | Booking owner |
+
+Events must have unique ID, unique event code, name, venue, category, start date/time, ticket price, and available seat count. Search by name, venue, category, date range and price range. List upcoming events. Reject duplicate event codes on create/update. Bookings require a positive whole ticket count, no overbooking or past events; rejection cannot change availability. Store user, event, quantity, total price at booking time, booking datetime and confirmed/cancelled status. Only the owner may cancel before the event starts; cancellation returns inventory exactly once. Add seats is admin-only.
+
+Frontend: registration/login, upcoming events, search/filters, ticket quantity selection, disabled booking for sold-out/started events, My Bookings with eligible cancellation, admin create/update/delete/add-seats UI. Responsive, appealing and usable. Django Admin is not a replacement. Detailed frontend design intentionally deferred.
+
+## Design and decision register
+- Modular monolith: `config`, `accounts`, `events`, `bookings` Django apps/modules. Models enforce data integrity, serializers validate/represent data, views handle HTTP, permissions enforce access, services hold complex transactional rules. Avoid needless repositories over ORM.
+- Custom `AbstractUser` from initial migration, unique email, email/password login, public registration cannot assign privilege. Retain username if useful; exact registration fields and username generation must be settled before account tests. Use `is_staff` for assessment admin permission; create admin via local management command, never hard-code credentials. Admin users may use normal customer capabilities too.
+- Event model: id, event_code, name, venue, category, starts_at, ticket_price, available_seats, is_deleted, created_at, updated_at. Booking model: id, user FK, event FK, ticket_count, total_price, booked_at, status, cancelled_at. Preserve historical bookings and totals.
+- Use Decimal/NUMERIC, INR demo currency, nonnegative prices and inventory, positive integral quantities, UTC aware times; event starts when now >= starts_at. DB uniqueness/check/FK constraints complement serializer validation.
+- Normalize event codes by trim + uppercase. Search name/venue case-insensitively, combine filters with AND, inclusive date/price ranges; filter upcoming nondeleted events. Category nonempty. Validate range ordering.
+- Seat changes via add-seats; do not overwrite availability in ordinary event update. Soft delete; reject deletion if confirmed bookings exist. Deleted events cannot be booked or listed; historical booking records remain. Preserve unique event codes even for deleted rows (proposed interpretation of global uniqueness).
+- Use `transaction.atomic()` and `select_for_update()` for inventory-changing operations; event row before booking row when both are needed. Re-read state under locks and validate time after acquisition. Coordinate event update/deletion/add-seats with booking and cancellation. Roll back entire transaction on failure. Verify actual PostgreSQL concurrency with separate DB connections.
+- Status conventions: create 201, read/update/cancel/add-seats 200, delete 204; invalid input 400, invalid/missing auth 401, forbidden 403, missing 404, business-state conflict 409. Clear errors, consistent response shape; choose exact contracts in feature-level plan before RED.
+- JWT, Django password hashing, env-based secrets, explicit CORS allowlist, HTTPS for deployed app. Access tokens in memory initially; persistent login/refresh details deferred to frontend integration. Do not advertise security not tested.
+- No payment gateway, QR codes, assigned seats, notifications, AI product features, microservices, Redis or Kubernetes. No scope expansion without approval.
+
+## Open decisions / blockers
+- Local Mac environment, Python/Node/PostgreSQL/Git availability and versions not verified; exact dependency pins, DB setup and test credentials pending.
+- Before account RED: registration fields, email normalization and uniqueness behavior, username strategy, JWT claims and refresh contract.
+- Before events RED: exact input/response fields, strict JSON quantity types, money precision, category matching, admin access to past events for management, policy for changing start time with confirmed bookings. These are not fully specified by assessment; document choices and tests.
+- Frontend framework approved but UI/UX, branding, routes, session persistence and API integration design deferred; allocate time for all mandatory screens.
+- Deployment provider unselected; optional deployment only after mandatory quality gates.
+- AI conversation archive is NOT included in this handoff. User must preserve every original session or permitted share link; see prompts/README.md. Project context is not a substitute for original logs.
+- Existing global agent skills were not supplied/read for this task; project-specific instructions are provided instead.
+
+## Compliance / definition of done
+Fresh repository first commit after assessment receipt. Genuine RED/GREEN/REFACTOR history, frequent descriptive commits, no history fabrication or squashing away TDD. All AI-assisted commits have actual tool co-author trailer(s); original AI histories included; README section titled `My AI Usage` (tools, specific usage, reflection); project/setup instructions for both components and screenshots; test report from real runs. All required APIs and frontend features work with persistent database, permissions and booking integrity tested. Public GitHub link or verified Git bundle. CI/CD and deployment are bonus. No secrets committed.
+
+## Progress log
+- 2026-12-11: assessment reviewed, Django selected over FastAPI for learning and relational application fit, proposed design approved for planning handoff, frontend details deferred. No implementation evidence yet.
+- Update this log with actual commands/results, decisions, blockers, commits and next action after each milestone; never invent evidence.
+
+## Environment update — 2026-12-11
+
+This update supersedes earlier pending environment decisions.
+
+- Local environment: macOS, Apple Silicon ARM64.
+- Python 3.13.18 installed and verified.
+- Python 3.14 remains the system default.
+- Project-specific .venv created and activated.
+- Git 2.54.0 verified.
+- Node.js 24.18.0 and npm 11.16.0 verified.
+- Homebrew available.
+- Database provider: Neon PostgreSQL.
+- Neon project: incubyte-event-booking.
+- Region: AWS Asia Pacific, Singapore.
+- Database name: neondb.
+- Production, development and testing branches
+  configured by the user.
+- Development and testing use direct connections.
+- Branch expiration settings corrected by user.
+- Database driver: Psycopg 3.
+- CI uses an isolated PostgreSQL service.
+- Engineering context imported.
+- Gitignore created and verified.
+- VS Code workspace opened.
+- Frontend detailed design remains deferred.
+- Database connectivity and dependency compatibility
+  still require verification.
+- No application implementation started.
+
