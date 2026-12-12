@@ -97,3 +97,6 @@ The command uses Django's password validators, creates a staff account without s
 ## My AI Usage
 
 ChatGPT helped interpret the assessment and plan the backend milestones. Codex helped implement the Django scaffold, model, test isolation checks, migration and smoke tests. The isolation suite was run against the missing behavior before implementation, and the observed failure was committed locally. This surfaced the test database assumptions early and separated the JWT compatibility check from PostgreSQL verification. The original session archive checklist is in `prompts/`.
+
+
+During M3, Codex helped turn the event API requirements into PostgreSQL-backed test cases, implement each change after reproducing its failure, and check the resulting commit history. The acceptance audit exposed a DRF metadata lookup that requested a PostgreSQL row lock outside a transaction. A regression test reproduced the 500 response in autocommit before the fix moved lock acquisition into the write handlers.

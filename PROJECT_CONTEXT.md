@@ -4,7 +4,7 @@
 - Assessment: TDD Kata: Event Ticket Booking System (four-page official PDF).
 - Deadline: 13 December 2026, 22:00 IST; internal submission target 19:00 IST.
 - M1 environment and backend foundation acceptance passed on 2026-12-13 IST. Development migrations passed on local PostgreSQL 18.7. The Neon test result is historical. The approved local-only transition passed the full local suite (11 tests and 10 subtests).
-- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 event management is pending approval. Frontend detailed design is deferred until the backend API is working; frontend remains mandatory.
+- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 event management passed its local acceptance audit. M4 awaits approval. Frontend detailed design is deferred until the backend API is working; frontend remains mandatory.
 - Learning goal: Ankit wants to learn Django through hands-on implementation and be able to explain all engineering decisions. Do not substitute FastAPI or blindly generate code.
 
 ## Source of truth
@@ -156,3 +156,40 @@ An event code is trimmed and uppercased before persistence. PostgreSQL enforces 
 
 - Model RED observed in the managed shell: `test_event_model_is_registered` failed because Django has no installed app with label `events` (1 failed in 0.14s). The database cases specify canonical persistence, check constraints and uniqueness after soft deletion. They require the isolated local PostgreSQL run.
 - Model RED commit `cb0c016` precedes the event app and initial migration. The previously failing registry test passed in the offline regression (11 tests and 10 subtests passed, 29 database cases deselected, one existing settings-reload warning). Django's system check passed. Migration generation succeeded, with the managed shell unable to query the local PostgreSQL migration history. Application of the migration and the seven model database cases await the isolated PostgreSQL run.
+- Model GREEN `df21fa7` passed 40 tests and 10 subtests in 3.08s on isolated local PostgreSQL, with the existing settings-reload warning.
+
+### Event creation contract
+
+`POST /api/events` requires a staff JWT. Send `event_code`, `name`, `venue`, `category`, `starts_at`, `ticket_price`, and `available_seats`. Inventory must be a nonnegative JSON integer. Dates accept ISO 8601 and use UTC when no offset is supplied. Successful creation returns 201 with the ID and public event fields. Prices are serialized as two-decimal strings. Invalid fields and duplicate normalized codes return 400. Internal lifecycle fields are not public inputs. Missing authentication returns 401 and an authenticated customer receives 403.
+
+- Creation RED observed: an unauthenticated POST to `/api/events` returned 404 instead of 401 (1 failed in 0.11s). The remaining creation tests use signed JWTs and isolated PostgreSQL to check staff access, strict inventory input, canonical persistence and duplicate rejection.
+
+
+### Event listing, search and staff mutations
+
+- `GET /api/events` returns upcoming active events in start-time and ID order. An event at its exact start time is excluded. Sold-out events remain visible. Customers and staff use the same discovery rules.
+- `GET /api/events/search` accepts any combination of `name`, `venue`, `category`, `date_from`, `date_to`, `price_min`, and `price_max`. Name and venue use case-insensitive substring matching. Category uses case-insensitive exact matching. Dates are inclusive UTC calendar dates in `YYYY-MM-DD` form. Prices are inclusive nonnegative decimal bounds. Reversed or malformed ranges return 400.
+- Staff `PUT /api/events/:id` requires all event metadata fields except `id` and `available_seats`. The response returns the public event including current inventory. Staff can manage past active events by ID, including rescheduling. The policy for rescheduling an event with confirmed bookings remains an M4 decision.
+- Staff `POST /api/events/:id/add-seats` accepts a positive JSON integer in `seats` and returns the public event with its updated inventory. Overflow of the PostgreSQL integer inventory returns 409.
+- Staff `DELETE /api/events/:id` returns 204 and marks the event deleted. The original row and code remain reserved. Staff mutations return 404 for missing or already deleted events. Rejecting deletion when confirmed bookings exist belongs to M4.
+
+### M3 acceptance audit
+
+All six event operations passed through their exact routes against isolated local PostgreSQL with signed JWTs. Tests cover anonymous requests, customer restrictions, successful staff mutations, filtering and time boundaries, strict integer inventory, duplicate code rollback, and preservation of both increments from concurrent add-seats requests on independent connections.
+
+| Slice | RED | GREEN | Observed RED | Full suite after GREEN |
+|---|---|---|---|---|
+| Event model | `cb0c016` | `df21fa7` | Missing Django app, 1 failed | 40 passed |
+| Create | `1e62895` | `c3c5b93` | Missing route, 8 failed, including 404 instead of 401 | 48 passed |
+| List | `44279e0` | `60ea9f5` | Authenticated customer got 403 instead of a list, 1 failed | 50 passed |
+| Search | `46df2fc` | `9e6ee0e` | Missing search route, 12 failed | 62 passed |
+| Update | `80f5dad` | `c5a4f9c` | Missing detail route, 8 failed | 71 passed |
+| Add seats | `78cd33c` | `e14bd65` | Missing add-seats route, 12 failed | 84 passed |
+| Soft delete | `36e4195` | `86771a9` | Detail URL returned 405 for staff DELETE, 2 failed | 88 passed |
+| OPTIONS regression | `b1e1784` | `a76cdfd` | PostgreSQL rejected a row lock outside a transaction, 1 failed | 89 passed |
+
+Refactor `ba87139` shared the active event lookup for all staff mutations and passed 88 tests. The final implementation requests a row lock explicitly inside each atomic write handler, so DRF can fetch metadata in autocommit. Serializers validate external input, querysets implement discovery without loading all events into Python, and the PostgreSQL unique constraint remains the source of truth for duplicate codes across concurrent writes.
+
+`./scripts/test-local -q` passed 89 tests and 10 subtests with the pre-existing settings-reload warning. Django system check, `makemigrations --check --dry-run` on the isolated local test server, focused Ruff `E4,E7,E9,F` checks, and `git diff --check` passed. Every M3 commit has a Codex co-author trailer. The approved correction to the OPTIONS RED commit message also regenerated its GREEN child ID. Both commit trees were verified unchanged.
+
+M4 is the next approval gate. Booking-dependent restrictions, races with booking or cancellation, and the frontend remain future milestones. The current Codex session is retained in the local session store. The complete original session archive in `prompts/` remains a submission gate.
