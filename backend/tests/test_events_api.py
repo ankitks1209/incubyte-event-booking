@@ -420,3 +420,14 @@ def test_delete_returns_404_for_missing_and_deleted_events(staff_client, make_ev
 
     for pk in (event.pk, event.pk + 1):
         assert staff_client.delete(f"{EVENTS}/{pk}").status_code == 404
+
+
+@pytest.mark.django_db(transaction=True)
+def test_update_metadata_works_outside_a_write_transaction(staff_client, make_event):
+    event = make_event("LIVE-01")
+    staff_client.raise_request_exception = False
+
+    response = staff_client.options(f"{EVENTS}/{event.pk}")
+
+    assert response.status_code == 200
+    assert "PUT" in response.data["actions"]
