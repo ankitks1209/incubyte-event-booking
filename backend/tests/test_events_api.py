@@ -180,3 +180,100 @@ def test_search_rejects_invalid_ranges(customer_client, filters, field):
 
     assert response.status_code == 400
     assert field in response.data
+
+
+@pytest.fixture
+def update_payload(event_payload):
+    return {key: value for key, value in event_payload.items() if key != "available_seats"}
+
+
+def test_update_requires_authentication():
+    assert APIClient().put(f"{EVENTS}/1", {}, format="json").status_code == 401
+
+
+@pytest.mark.django_db
+def test_customer_cannot_update_event(customer_client, make_event, update_payload):
+    event = make_event("ORIGINAL")
+
+    response = customer_client.put(f"{EVENTS}/{event.pk}", update_payload, format="json")
+
+    assert response.status_code == 403
+    event.refresh_from_db()
+    assert event.event_code == "ORIGINAL"
+
+
+@pytest.mark.django_db
+def test_staff_update_can_keep_its_code_and_reschedule_a_past_event(
+    staff_client, make_event, update_payload
+):
+    event = make_event("LIVE-01", starts_at=timezone.now() - timedelta(days=1), available_seats=7)
+    update_payload.update(name="Rescheduled Concert", ticket_price="200.00")
+
+    response = staff_client.put(f"{EVENTS}/{event.pk}", update_payload, format="json")
+
+    assert response.status_code == 200
+    assert response.data["event_code"] == "LIVE-01"
+    assert response.data["available_seats"] == 7
+    event.refresh_from_db()
+    assert event.name == "Rescheduled Concert"
+    assert event.ticket_price == Decimal("200.00")
+    assert event.starts_at > timezone.now()
+    update_payload["event_code"] = " revised "
+    assert staff_client.put(f"{EVENTS}/{event.pk}", update_payload, format="json").status_code == 200
+    event.refresh_from_db()
+    assert event.event_code == "REVISED"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("deleted", [False, True])
+def test_update_rejects_duplicate_code_without_saving_other_fields(
+    staff_client, make_event, update_payload, deleted
+):
+    event = make_event("ORIGINAL", name="Original")
+    make_event("LIVE-01", is_deleted=deleted)
+
+    response = staff_client.put(f"{EVENTS}/{event.pk}", update_payload, format="json")
+
+    assert response.status_code == 400
+    assert "event_code" in response.data
+    event.refresh_from_db()
+    assert event.event_code == "ORIGINAL"
+    assert event.name == "Original"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("field", "value"), [("available_seats", 50), ("is_deleted", True)])
+def test_update_rejects_inventory_and_lifecycle_fields(
+    staff_client, make_event, update_payload, field, value
+):
+    event = make_event("LIVE-01")
+
+    response = staff_client.put(
+        f"{EVENTS}/{event.pk}", {**update_payload, field: value}, format="json"
+    )
+
+    assert response.status_code == 400
+    assert field in response.data
+    event.refresh_from_db()
+    assert event.available_seats == 20
+    assert not event.is_deleted
+
+
+@pytest.mark.django_db
+def test_update_requires_all_metadata_fields(staff_client, make_event):
+    event = make_event("LIVE-01")
+
+    response = staff_client.put(f"{EVENTS}/{event.pk}", {"name": "New"}, format="json")
+
+    assert response.status_code == 400
+    assert "starts_at" in response.data
+    event.refresh_from_db()
+    assert event.name == "Evening Concert"
+
+
+@pytest.mark.django_db
+def test_update_returns_404_for_missing_and_deleted_events(staff_client, make_event, update_payload):
+    event = make_event("LIVE-01", is_deleted=True)
+
+    for pk in (event.pk, event.pk + 1):
+        assert staff_client.put(f"{EVENTS}/{pk}", update_payload, format="json").status_code == 404
