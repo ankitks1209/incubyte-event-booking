@@ -123,3 +123,60 @@ def test_listing_returns_upcoming_active_events_in_start_order(
         assert response.status_code == 200
         assert [event["id"] for event in response.data] == [first.pk, later.pk]
         assert response.data[0]["available_seats"] == 0
+
+
+def test_search_requires_authentication():
+    assert APIClient().get(f"{EVENTS}/search").status_code == 401
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"name": "concert"},
+        {"venue": "hall"},
+        {"category": "music"},
+        {"date_from": "2030-01-02", "date_to": "2030-01-02"},
+        {"price_min": "125.50", "price_max": "125.50"},
+        {"name": "concert", "venue": "hall", "category": "music",
+         "date_from": "2030-01-02", "price_max": "126.00"},
+    ],
+)
+def test_search_filters_upcoming_events(customer_client, make_event, monkeypatch, filters):
+    from datetime import datetime, timezone as utc_timezone
+
+    now = datetime(2030, 1, 1, tzinfo=utc_timezone.utc)
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    matching = make_event("MATCH", starts_at=now + timedelta(days=1, hours=23))
+    make_event(
+        "OTHER", name="Football Final", venue="Stadium", category="Sports",
+        starts_at=now + timedelta(days=2), ticket_price="300.00",
+    )
+    make_event("DELETED", starts_at=matching.starts_at, is_deleted=True)
+    make_event("PAST", starts_at=now - timedelta(days=1))
+    if len(filters) > 2:
+        make_event("CONCERT", venue="Stadium", starts_at=matching.starts_at)
+        make_event("HALL", name="Orchestra", starts_at=matching.starts_at)
+
+    response = customer_client.get(f"{EVENTS}/search", filters)
+
+    assert response.status_code == 200
+    assert [event["id"] for event in response.data] == [matching.pk]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("filters", "field"),
+    [
+        ({"date_from": "invalid"}, "date_from"),
+        ({"date_from": "2030-01-02", "date_to": "2030-01-01"}, "date_to"),
+        ({"price_min": "-1"}, "price_min"),
+        ({"price_max": "abc"}, "price_max"),
+        ({"price_min": "2.00", "price_max": "1.00"}, "price_max"),
+    ],
+)
+def test_search_rejects_invalid_ranges(customer_client, filters, field):
+    response = customer_client.get(f"{EVENTS}/search", filters)
+
+    assert response.status_code == 400
+    assert field in response.data
