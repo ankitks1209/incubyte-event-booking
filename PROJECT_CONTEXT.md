@@ -116,3 +116,8 @@ This update supersedes earlier pending environment decisions.
 - The managed-shell live run stopped during PostgreSQL initialization because macOS denied shared memory allocation. Local suite results and the transition commit are pending the regular Mac Terminal run. No M2 endpoint has been implemented.
 
 - 2026-12-13 IST: Ankit's Terminal run of `./scripts/test-local -vv -s` reported 11 passed, 10 subtests passed and one warning in 1.06s. Django created, migrated and destroyed `test_event_booking_b4035af91e384b5d`. The warning came from the settings test re-executing an already imported module via runpy. Local database verification passed. The transition GREEN commit follows RED `f1bb8e3`.
+
+### M2 registration
+
+- The local PostgreSQL transition was committed as GREEN `b0db1b9` after RED `f1bb8e3`, both with Codex co-authorship.
+- Registration RED: the Django API client posted an empty JSON object to `/api/auth/register`. The required-fields test expected HTTP 400 and observed HTTP 404 (1 failed in 0.08s). No database was needed for this request. The same test file specifies the successful customer creation case, pending a live database run.
