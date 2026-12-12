@@ -125,3 +125,8 @@ This update supersedes earlier pending environment decisions.
 - The Mac Terminal regression run for registration GREEN `ae1ebb8` passed 13 tests and 10 subtests in 1.35s with the existing settings-reload warning.
 - Next RED: `test_registration_validation_rejects_a_common_password` failed in 0.09s because the serializer accepted a common password. Added API cases for weak passwords, malformed email, duplicate normalized email, and attempted staff/superuser assignment. These new database-backed cases await the local suite.
 - Validation RED commit `f976d64` precedes the serializer and password settings changes. The common-password and required-fields cases both passed (2 passed, 6 database-backed cases deselected in 0.19s); Django system check found no issues. The targeted duplicate-email run stopped in fixture setup when macOS denied access to the private test socket. The full regression result must come from the regular terminal.
+- Registration safeguards GREEN `d8f2314` passed 19 tests and 10 subtests in 1.55s on local PostgreSQL, with the existing settings-reload warning.
+
+### M2 login
+
+- Login RED: posting empty JSON to `/api/auth/login` returned 404 instead of the expected 400 (1 failed in 0.09s). The same test file specifies case-insensitive email login, access and refresh token identity, and rejection of unknown users, incorrect passwords, and inactive accounts.
