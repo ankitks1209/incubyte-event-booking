@@ -68,7 +68,31 @@ For a fresh setup, copy `.env.dev.example` to an ignored `.env.dev` if missing a
 )
 ```
 
-Use `config.settings.local_development` for `runserver`. The foundation has an empty URL configuration. An HTTP 404 at `/` is expected at this milestone.
+Use `config.settings.local_development` for `runserver` after loading `.env.dev` as shown above.
+
+### Accounts
+
+Send JSON with `email` and `password` to the two authentication routes.
+
+| Request | Success |
+| --- | --- |
+| `POST /api/auth/register` | `201` with the normalized `email` |
+| `POST /api/auth/login` | `200` with `access` and `refresh` tokens |
+
+Registration rejects invalid fields and duplicate emails with `400`. Login returns `401` for incorrect credentials or inactive accounts. Send the access token in the `Authorization: Bearer <access>` header on protected requests. For staff-only views, DRF checks the authenticated user's `is_staff` flag. An otherwise valid customer token receives `403`. Missing, invalid and expired credentials receive `401`.
+
+After the local development migrations, create a staff account from the repository root. Enter and confirm the password at the hidden prompts.
+
+```sh
+(
+  set -a
+  source ./.env.dev || exit 1
+  set +a
+  .venv/bin/python backend/manage.py createadmin operator@example.com --settings=config.settings.local_development
+)
+```
+
+The command uses Django's password validators, creates a staff account without superuser privileges, and rejects existing email addresses.
 
 ## My AI Usage
 

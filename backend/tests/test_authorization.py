@@ -11,13 +11,12 @@ from rest_framework.test import APIRequestFactory
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import AccessToken
 
-
 ADMIN_EMAIL = "operator@example.com"
 ADMIN_PASSWORD = "Operator-passphrase-72!"
 
 
 class StaffOnlyView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = (IsAdminUser,)
 
     def get(self, request):
         return Response({"email": request.user.email})
