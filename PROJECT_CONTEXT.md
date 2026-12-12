@@ -4,7 +4,7 @@
 - Assessment: TDD Kata: Event Ticket Booking System (four-page official PDF).
 - Deadline: 13 December 2026, 22:00 IST; internal submission target 19:00 IST.
 - M1 environment and backend foundation acceptance passed on 2026-12-13 IST. Development migrations passed on local PostgreSQL 18.7. The Neon test result is historical. The approved local-only transition passed the full local suite (11 tests and 10 subtests).
-- M2 accounts and authentication is approved, following the local test gate and transition commit. Frontend detailed design is deferred until the backend API is working; frontend remains mandatory.
+- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 event management is pending approval. Frontend detailed design is deferred until the backend API is working; frontend remains mandatory.
 - Learning goal: Ankit wants to learn Django through hands-on implementation and be able to explain all engineering decisions. Do not substitute FastAPI or blindly generate code.
 
 ## Source of truth
@@ -137,3 +137,11 @@ This update supersedes earlier pending environment decisions.
 
 - The RED run verified that Django does not yet expose `createadmin` (1 failed in 0.09s). The tests specify a staff-only account created with a privately entered, validated password and no superuser privileges. Existing accounts must never be promoted by this command. The same test file checks DRF's staff permission against JWT credentials using a test view, without introducing a public assessment route.
 - Authorization RED commit `a66adf2` precedes the `createadmin` implementation. The command hides and validates passwords, writes a Django password hash, and uses the unique email to prevent concurrent duplicate creation or promotion. The offline regression passed 10 tests and 10 subtests with 22 database-backed cases deselected and the existing settings-reload warning. Django system check and command help passed. The local PostgreSQL run and final GREEN commit are pending.
+
+### M2 acceptance
+
+- The Mac Terminal run of `./scripts/test-local -q` passed 32 tests and 10 subtests in 3.05s on isolated local PostgreSQL. The one warning came from the existing settings test reloading its module. The test command completed before authorization GREEN `a068775` was created.
+- Registration creates customers with normalized, unique emails and validated, hashed passwords. Tests verify field validation, duplicate rejection and rejection of attempted staff or superuser assignment.
+- Login issues Simple JWT access and refresh tokens for active accounts. Tests verify token identity and reject incorrect passwords, unknown email addresses and inactive accounts.
+- The `createadmin` command verifies the password and provisions staff. Database tests confirm that it rejects weak passwords, leaves existing accounts untouched and does not confer superuser privileges. Authenticated and staff-only test views verify customer and staff access and missing, invalid and expired JWT rejection.
+- Verified four RED/GREEN pairs in Git, each with Codex co-authorship. M3 remains pending approval.
