@@ -51,6 +51,10 @@ class EventSerializer(serializers.ModelSerializer):
             raise
 
 
+class EventUpdateSerializer(EventSerializer):
+    available_seats = serializers.IntegerField(read_only=True)
+
+
 class EventSearchSerializer(serializers.Serializer):
     name = serializers.CharField(required=False, max_length=255)
     venue = serializers.CharField(required=False, max_length=255)
