@@ -1,5 +1,6 @@
 """PostgreSQL connection settings for the Django project."""
 
+from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 from uuid import uuid4
 
@@ -67,11 +68,31 @@ def testing_database(environment):
     return settings
 
 
+LOCAL_TEST_SOCKET = str(Path(__file__).resolve().parents[2] / ".local-postgres-test")
+LOCAL_TEST_PORT = 55433
+
+
+def local_testing_database(environment):
+    if any(name.startswith("PG") for name in environment):
+        raise ValueError("Remove ambient PG* variables before running local tests.")
+    return {
+        "ENGINE": "django.db.backends.postgresql",
+        "HOST": LOCAL_TEST_SOCKET,
+        "PORT": LOCAL_TEST_PORT,
+        "NAME": "postgres",
+        "USER": TEST_ROLE,
+        "OPTIONS": {"connect_timeout": 5},
+        "TEST": {"NAME": TEST_DATABASE},
+    }
+
+
 def verify_testing_database(connection):
     """Read the verified endpoint's catalog before Django creates a database."""
     settings = connection.settings_dict
     if (settings["NAME"], settings["USER"]) != ("postgres", TEST_ROLE):
         raise ValueError("The database connection must use the testing maintenance role.")
+    if (settings["HOST"], str(settings["PORT"])) != (LOCAL_TEST_SOCKET, str(LOCAL_TEST_PORT)):
+        raise ValueError("The connection must use the private local testing socket.")
     disposable_name = f"{TEST_DATABASE}_{uuid4().hex[:16]}"
     try:
         with connection.cursor() as cursor:
@@ -80,19 +101,22 @@ def verify_testing_database(connection):
                 SELECT current_database(), current_user,
                        current_setting('server_version_num')::integer,
                        rolcreatedb, rolsuper OR rolcreaterole OR rolreplication OR rolbypassrls,
-                       pg_has_role(current_user, 'neon_superuser', 'MEMBER'),
+                       EXISTS (SELECT 1 FROM pg_auth_members WHERE member = pg_roles.oid),
+                       EXISTS (SELECT 1 FROM pg_database WHERE datname = 'incubyte_dev'),
                        EXISTS (SELECT 1 FROM pg_database WHERE datname = %s)
                   FROM pg_roles WHERE rolname = current_user
                 """,
                 [disposable_name],
             )
-            name, role, version, can_create, elevated, neon_admin, already_exists = cursor.fetchone()
+            name, role, version, can_create, elevated, memberships, has_dev, already_exists = cursor.fetchone()
     finally:
         connection.close()
 
     if (name, role) != ("postgres", TEST_ROLE) or version < 140000:
         raise ValueError("Unexpected test database identity or PostgreSQL version.")
-    if not can_create or elevated or neon_admin:
+    if has_dev:
+        raise ValueError("Refusing to test on a cluster containing incubyte_dev.")
+    if not can_create or elevated or memberships:
         raise ValueError("Testing role needs CREATEDB and must have no administrator privileges.")
     if already_exists:
         raise ValueError("The disposable test database already exists. Stop and verify its ownership.")

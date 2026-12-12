@@ -21,6 +21,8 @@ __pycache__/
 htmlcov/
 
 # Django
+.local-postgres/
+.local-postgres-test/
 *.sqlite3
 staticfiles/
 media/

@@ -14,97 +14,52 @@ python3.13 -m venv .venv
 
 The requirements pin all dependencies resolved on macOS ARM64. The wheel files are currently unpinned by hash. A clean Linux install is still pending.
 
-### Configure the existing Neon project
+### Run the PostgreSQL tests
 
-1. Open the existing `incubyte-event-booking` project in the Neon Console. In **Branches → testing → Connect**, turn pooling off. Copy the hostname and the direct owner connection URL for `postgres`. Confirm the branch contains no copied production or development application data. Keep the owner URL in the clipboard only for the private prompt below.
-2. Generate and save a strong role password in your password manager. Use URL-safe characters (`A–Z`, `a–z`, `0–9`, `-`, `_`) so it can be used in the test URL directly. From the project root on your Mac, run this once to create `booking_test_runner` on the verified testing endpoint. It prompts privately for both secrets, sends a SCRAM verifier in the role statement, and leaves an existing role unchanged.
+From the project root on your Mac run `./scripts/test-local -vv -s`. The first run
+initializes a separate PostgreSQL 18 cluster in the private, Git-ignored
+`.local-postgres-test/` directory. Subsequent runs reuse that server. It listens
+on a Unix socket on port 55433. Each run generates its own Django signing key
+and creates and destroys a uniquely named test database. The runner checks the
+data directory and refuses a cluster containing `incubyte_dev`. Tests need no
+environment file or cloud credentials.
 
-```sh
-PYTHONPATH=backend .venv/bin/python - <<'PY'
-import os
-import re
-from getpass import getpass
+### Use local PostgreSQL for development
 
-import psycopg
-from psycopg import sql
+Development uses a dedicated PostgreSQL cluster in the ignored `.local-postgres/` directory. It has no TCP listener and uses a private Unix socket on port number `55432`. Tests use their own local cluster. Keep `BOOKING_SECRET_KEY` from `.env.dev`; local development does not use its Neon connection settings.
 
-from config.database import _neon_database
-
-host = getpass("Direct hostname from the Neon testing branch: ").strip()
-owner_url = getpass("Direct testing owner URL for postgres: ")
-role = "booking_test_runner"
-try:
-    config = _neon_database(
-        {**os.environ, "TEST_SETUP_HOST": host, "TEST_SETUP_URL": owner_url},
-        "TEST_SETUP",
-    )
-    if config["NAME"] != "postgres" or config["USER"] == role:
-        raise SystemExit("Use the testing owner's URL for the postgres database.")
-    with psycopg.connect(owner_url, connect_timeout=5) as conn:
-        exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone()
-        if exists:
-            print("Role already exists. Use its existing password and run the role preflight below.")
-        else:
-            password = getpass("New testing-role password: ")
-            if not re.fullmatch(r"[A-Za-z0-9_-]{24,}", password) or password != getpass("Repeat password: "):
-                raise SystemExit("Use a matching URL-safe password of at least 24 characters.")
-            verifier = conn.pgconn.encrypt_password(password.encode(), role.encode(), b"scram-sha-256")
-            stmt = sql.SQL("CREATE ROLE {} LOGIN CREATEDB PASSWORD {}").format(
-                sql.Identifier(role), sql.Literal(verifier.decode()),
-            )
-            conn.execute(stmt)
-    if not exists:
-        print("Created testing role with LOGIN and CREATEDB.")
-except (psycopg.Error, ValueError) as exc:
-    raise SystemExit(f"Setup stopped ({getattr(exc, 'sqlstate', None) or type(exc).__name__}).") from None
-PY
-```
-
-3. Open **Branches → development → Connect** separately. Turn pooling off and select `neondb`. Copy the development hostname and direct URL from that branch. Create the two local env files from the existing examples. These commands skip any file that already exists.
+For a fresh setup, copy `.env.dev.example` to an ignored `.env.dev` if missing and set a private `BOOKING_SECRET_KEY`. Install `postgresql@18` with Homebrew if it is missing. Then run from the project root on your Mac:
 
 ```sh
 (
+  set -e
+  pg_bin="$(brew --prefix postgresql@18)/bin"
+  [ -x "$pg_bin/pg_ctl" ]
+  pg_dir="$PWD/.local-postgres"
   umask 077
-  for target in .env.dev .env.test; do
-    if [ ! -e "$target" ]; then cp "$target.example" "$target"; fi
-  done
-)
-git check-ignore .env.dev .env.test
-open -a 'Visual Studio Code' .env.dev .env.test
-```
-
-| File | Values to enter locally |
-| --- | --- |
-| `.env.dev` | `BOOKING_DEV_DB_HOST` is the direct development hostname. `BOOKING_DEV_DB_URL` is the direct development URL for `neondb`. |
-| `.env.test` | `BOOKING_TEST_DB_HOST` is the direct testing hostname. In the example URL, replace the hostname and password while keeping the `booking_test_runner` user, `/postgres`, and both required connection options. Add `BOOKING_DEV_DB_HOST` with only the development hostname so the test settings explicitly reject it. |
-
-Set a different `BOOKING_SECRET_KEY` in each file. Generate the keys locally with `.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))'`. Keep the URLs and keys in the ignored files.
-
-### Run the database acceptance checks
-
-Run each block from the repository root in your Mac terminal. The subshell limits where that environment is loaded.
-
-```sh
-(
-  set -a
-  source ./.env.test || exit 1
-  set +a
-  export DJANGO_SETTINGS_MODULE=config.settings.testing
-  .venv/bin/python backend/manage.py shell -c 'from django.db import connection; from config.database import verify_testing_database; print("Verified testing PostgreSQL version number:", verify_testing_database(connection))' &&
-  .venv/bin/python -m pytest -vv -s
+  mkdir -p "$pg_dir"
+  chmod 700 "$pg_dir"
+  if [ ! -f "$pg_dir/data/PG_VERSION" ]; then
+    "$pg_bin/initdb" -D "$pg_dir/data" --auth-local=trust --auth-host=reject
+  fi
+  if ! "$pg_bin/pg_ctl" -D "$pg_dir/data" status >/dev/null; then
+    "$pg_bin/pg_ctl" -D "$pg_dir/data" -l "$pg_dir/server.log" \
+      -o "-h '' -k '$pg_dir' -p 55432" -w -t 15 start
+  fi
+  database_exists="$("$pg_bin/psql" -X -h "$pg_dir" -p 55432 -d postgres -Atc \
+      "SELECT 1 FROM pg_database WHERE datname = 'incubyte_dev'")"
+  if [ -z "$database_exists" ]; then
+    "$pg_bin/createdb" -h "$pg_dir" -p 55432 incubyte_dev
+  fi
 )
 ```
-
-The preflight confirms the role can create databases without administrator privileges. The test output should show a `test_event_booking_*` database being created and destroyed and all ten tests passing. If testing fails, stop before development migration.
-
-After that gate passes, verify the development connection and apply the migration there.
 
 ```sh
 (
   set -a
   source ./.env.dev || exit 1
   set +a
-  export DJANGO_SETTINGS_MODULE=config.settings.development
+  export DJANGO_SETTINGS_MODULE=config.settings.local_development
   .venv/bin/python backend/manage.py shell -c 'from django.db import connection; c=connection.cursor(); c.execute("SELECT current_database(), current_setting(%s)", ["server_version"]); print("Development connection:", c.fetchone()); c.close()' &&
   .venv/bin/python backend/manage.py check &&
   .venv/bin/python backend/manage.py migrate &&
@@ -113,7 +68,7 @@ After that gate passes, verify the development connection and apply the migratio
 )
 ```
 
-The foundation intentionally has an empty URL configuration. An HTTP 404 at `/` is expected at this milestone.
+Use `config.settings.local_development` for `runserver`. The foundation has an empty URL configuration. An HTTP 404 at `/` is expected at this milestone.
 
 ## My AI Usage
 

@@ -1,0 +1,36 @@
+#!/bin/sh
+# Start the project-private test cluster and run pytest from the project root.
+set -eu
+cd "$(dirname "$0")/.."
+if env | grep -q '^PG'; then
+  echo 'Unset ambient PG* variables before running tests.' >&2
+  exit 1
+fi
+bin="$(brew --prefix postgresql@18)/bin"
+dir="$PWD/.local-postgres-test"
+umask 077
+mkdir -p "$dir"
+if [ -L "$dir" ] || [ -L "$dir/data" ] || [ "$dir" -ef "$PWD/.local-postgres" ]; then
+  echo 'Refusing a redirected test directory.' >&2
+  exit 1
+fi
+if [ ! -f "$dir/data/PG_VERSION" ]; then
+  "$bin/initdb" -D "$dir/data" --auth-local=trust --auth-host=reject
+fi
+if ! "$bin/pg_ctl" -D "$dir/data" status >/dev/null; then
+  "$bin/pg_ctl" -D "$dir/data" -l "$dir/server.log" \
+    -o "-h '' -k '$dir' -p 55433" -w -t 15 start
+fi
+# Verify the server's data directory before any catalog change.
+catalog() {
+  "$bin/psql" -X -v ON_ERROR_STOP=1 -h "$dir" -p 55433 -d postgres -Atc "$1"
+}
+[ "$(catalog 'SHOW data_directory')" = "$dir/data" ]
+[ "$(catalog "SELECT count(*) FROM pg_database WHERE datname = 'incubyte_dev'")" = 0 ]
+if [ "$(catalog "SELECT count(*) FROM pg_roles WHERE rolname = 'booking_test_runner'")" = 0 ]; then
+  catalog 'CREATE ROLE booking_test_runner LOGIN CREATEDB'
+fi
+export DJANGO_SETTINGS_MODULE=config.settings.testing
+BOOKING_SECRET_KEY="$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export BOOKING_SECRET_KEY
+exec .venv/bin/python -m pytest "$@"
