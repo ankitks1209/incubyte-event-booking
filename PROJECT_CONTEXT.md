@@ -145,3 +145,13 @@ This update supersedes earlier pending environment decisions.
 - Login issues Simple JWT access and refresh tokens for active accounts. Tests verify token identity and reject incorrect passwords, unknown email addresses and inactive accounts.
 - The `createadmin` command verifies the password and provisions staff. Database tests confirm that it rejects weak passwords, leaves existing accounts untouched and does not confer superuser privileges. Authenticated and staff-only test views verify customer and staff access and missing, invalid and expired JWT rejection.
 - Verified four RED/GREEN pairs in Git, each with Codex co-authorship. M3 remains pending approval.
+
+## M3 event management
+
+M3 is approved. PostgreSQL remains local and isolated for testing.
+
+### Event model contract
+
+An event code is trimmed and uppercased before persistence. PostgreSQL enforces uniqueness across all rows, including soft-deleted events, and rejects blank or noncanonical codes. Names and venues are limited to 255 characters, categories and codes to 100. Ticket prices are nonnegative decimals with two fractional digits and at most twelve digits total. Inventory uses a nonnegative PostgreSQL integer. Start times use Django's timezone-aware datetime field. New events start active and carry creation and modification timestamps.
+
+- Model RED observed in the managed shell: `test_event_model_is_registered` failed because Django has no installed app with label `events` (1 failed in 0.14s). The database cases specify canonical persistence, check constraints and uniqueness after soft deletion. They require the isolated local PostgreSQL run.
