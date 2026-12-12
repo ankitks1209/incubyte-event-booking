@@ -1,12 +1,9 @@
 from django.db import transaction
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import status
-from rest_framework.generics import ListAPIView, ListCreateAPIView, RetrieveUpdateDestroyAPIView
+from rest_framework import mixins, status
+from rest_framework.generics import GenericAPIView, ListAPIView, ListCreateAPIView
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
-
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from .models import Event
 from .serializers import (
@@ -56,33 +53,34 @@ class EventSearchView(ListAPIView):
         )
 
 
-class EventDetailView(RetrieveUpdateDestroyAPIView):
-    serializer_class = EventUpdateSerializer
+class LockedEventView(GenericAPIView):
     permission_classes = [IsAdminUser]
-    http_method_names = ["put", "delete", "options"]
     queryset = Event.objects.filter(is_deleted=False).select_for_update()
+
+
+class EventDetailView(mixins.UpdateModelMixin, mixins.DestroyModelMixin, LockedEventView):
+    serializer_class = EventUpdateSerializer
 
     @transaction.atomic
     def put(self, request, *args, **kwargs):
-        return super().put(request, *args, **kwargs)
-
+        return self.update(request, *args, **kwargs)
 
     @transaction.atomic
     def delete(self, request, *args, **kwargs):
-        return super().delete(request, *args, **kwargs)
+        return self.destroy(request, *args, **kwargs)
 
     def perform_destroy(self, instance):
         instance.is_deleted = True
         instance.save(update_fields=["is_deleted", "updated_at"])
 
 
-class EventAddSeatsView(APIView):
-    permission_classes = [IsAdminUser]
+class EventAddSeatsView(LockedEventView):
+    serializer_class = AddSeatsSerializer
 
     @transaction.atomic
     def post(self, request, pk):
-        event = get_object_or_404(Event.objects.select_for_update(), pk=pk, is_deleted=False)
-        serializer = AddSeatsSerializer(data=request.data)
+        event = self.get_object()
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         total = event.available_seats + serializer.validated_data["seats"]
         if total > MAX_EVENT_SEATS:
