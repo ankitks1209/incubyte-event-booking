@@ -373,3 +373,50 @@ def test_concurrent_add_seats_preserves_both_increments(make_event):
 
     event.refresh_from_db()
     assert event.available_seats == 25
+
+
+def test_delete_requires_authentication():
+    assert APIClient().delete(f"{EVENTS}/1").status_code == 401
+
+
+@pytest.mark.django_db
+def test_customer_cannot_delete_event(customer_client, make_event):
+    event = make_event("LIVE-01")
+
+    response = customer_client.delete(f"{EVENTS}/{event.pk}")
+
+    assert response.status_code == 403
+    event.refresh_from_db()
+    assert not event.is_deleted
+
+
+@pytest.mark.django_db
+def test_staff_soft_delete_hides_event_and_reserves_its_code(
+    staff_client, customer_client, make_event, event_payload
+):
+    event = make_event("LIVE-01")
+    unaffected = make_event("OTHER")
+
+    response = staff_client.delete(f"{EVENTS}/{event.pk}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    event.refresh_from_db()
+    assert event.is_deleted
+    assert event.available_seats == 20
+    for url in (EVENTS, f"{EVENTS}/search"):
+        discovery = customer_client.get(url)
+        assert discovery.status_code == 200
+        assert [row["id"] for row in discovery.data] == [unaffected.pk]
+
+    duplicate = staff_client.post(EVENTS, event_payload, format="json")
+    assert duplicate.status_code == 400
+    assert "event_code" in duplicate.data
+
+
+@pytest.mark.django_db
+def test_delete_returns_404_for_missing_and_deleted_events(staff_client, make_event):
+    event = make_event("LIVE-01", is_deleted=True)
+
+    for pk in (event.pk, event.pk + 1):
+        assert staff_client.delete(f"{EVENTS}/{pk}").status_code == 404
