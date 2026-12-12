@@ -86,3 +86,40 @@ def test_event_creation_requires_nonnegative_json_integer_inventory(staff_client
     assert response.status_code == 400
     assert "available_seats" in response.data
     assert not Event.objects.exists()
+
+
+@pytest.fixture
+def customer_client():
+    return authenticated_client("events-customer@example.com")
+
+
+@pytest.fixture
+def make_event(event_payload):
+    def create(code, **overrides):
+        return Event.objects.create(**{**event_payload, "event_code": code, **overrides})
+
+    return create
+
+
+def test_listing_requires_authentication():
+    assert APIClient().get(EVENTS).status_code == 401
+
+
+@pytest.mark.django_db
+def test_listing_returns_upcoming_active_events_in_start_order(
+    customer_client, staff_client, make_event, monkeypatch
+):
+    now = timezone.now()
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    later = make_event("LATER", starts_at=now + timedelta(days=2))
+    first = make_event("FIRST", starts_at=now + timedelta(days=1), available_seats=0)
+    make_event("STARTED", starts_at=now)
+    make_event("PAST", starts_at=now - timedelta(days=1))
+    make_event("DELETED", starts_at=now + timedelta(days=1), is_deleted=True)
+
+    for client in (customer_client, staff_client):
+        response = client.get(EVENTS)
+
+        assert response.status_code == 200
+        assert [event["id"] for event in response.data] == [first.pk, later.pk]
+        assert response.data[0]["available_seats"] == 0
