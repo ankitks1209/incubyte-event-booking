@@ -2,7 +2,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.generics import ListAPIView, ListCreateAPIView, UpdateAPIView
+from rest_framework.generics import ListAPIView, ListCreateAPIView, RetrieveUpdateDestroyAPIView
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 
 from rest_framework.response import Response
@@ -56,15 +56,24 @@ class EventSearchView(ListAPIView):
         )
 
 
-class EventDetailView(UpdateAPIView):
+class EventDetailView(RetrieveUpdateDestroyAPIView):
     serializer_class = EventUpdateSerializer
     permission_classes = [IsAdminUser]
-    http_method_names = ["put", "options"]
+    http_method_names = ["put", "delete", "options"]
     queryset = Event.objects.filter(is_deleted=False).select_for_update()
 
     @transaction.atomic
     def put(self, request, *args, **kwargs):
         return super().put(request, *args, **kwargs)
+
+
+    @transaction.atomic
+    def delete(self, request, *args, **kwargs):
+        return super().delete(request, *args, **kwargs)
+
+    def perform_destroy(self, instance):
+        instance.is_deleted = True
+        instance.save(update_fields=["is_deleted", "updated_at"])
 
 
 class EventAddSeatsView(APIView):
