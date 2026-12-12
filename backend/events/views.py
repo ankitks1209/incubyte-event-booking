@@ -1,9 +1,23 @@
-from rest_framework.generics import CreateAPIView
-from rest_framework.permissions import IsAdminUser
+from django.utils import timezone
+from rest_framework.generics import ListCreateAPIView
+from rest_framework.permissions import IsAdminUser, IsAuthenticated
 
+from .models import Event
 from .serializers import EventSerializer
 
 
-class EventCollectionView(CreateAPIView):
+def upcoming_events():
+    return Event.objects.filter(
+        is_deleted=False, starts_at__gt=timezone.now()
+    ).order_by("starts_at", "pk")
+
+
+class EventCollectionView(ListCreateAPIView):
     serializer_class = EventSerializer
-    permission_classes = [IsAdminUser]
+
+    def get_permissions(self):
+        permission = IsAdminUser if self.request.method == "POST" else IsAuthenticated
+        return [permission()]
+
+    def get_queryset(self):
+        return upcoming_events()
