@@ -1,7 +1,12 @@
 from django.db import transaction
 from django.utils import timezone
-from rest_framework import mixins, status
-from rest_framework.generics import GenericAPIView, ListAPIView, ListCreateAPIView
+from rest_framework import status
+from rest_framework.generics import (
+    GenericAPIView,
+    ListAPIView,
+    ListCreateAPIView,
+    get_object_or_404,
+)
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
@@ -55,23 +60,31 @@ class EventSearchView(ListAPIView):
 
 class LockedEventView(GenericAPIView):
     permission_classes = [IsAdminUser]
-    queryset = Event.objects.filter(is_deleted=False).select_for_update()
+    queryset = Event.objects.filter(is_deleted=False)
+
+    def get_locked_event(self, pk):
+        event = get_object_or_404(self.get_queryset().select_for_update(), pk=pk)
+        self.check_object_permissions(self.request, event)
+        return event
 
 
-class EventDetailView(mixins.UpdateModelMixin, mixins.DestroyModelMixin, LockedEventView):
+class EventDetailView(LockedEventView):
     serializer_class = EventUpdateSerializer
 
     @transaction.atomic
-    def put(self, request, *args, **kwargs):
-        return self.update(request, *args, **kwargs)
+    def put(self, request, pk):
+        event = self.get_locked_event(pk)
+        serializer = self.get_serializer(event, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
 
     @transaction.atomic
-    def delete(self, request, *args, **kwargs):
-        return self.destroy(request, *args, **kwargs)
-
-    def perform_destroy(self, instance):
-        instance.is_deleted = True
-        instance.save(update_fields=["is_deleted", "updated_at"])
+    def delete(self, request, pk):
+        event = self.get_locked_event(pk)
+        event.is_deleted = True
+        event.save(update_fields=["is_deleted", "updated_at"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class EventAddSeatsView(LockedEventView):
@@ -79,7 +92,7 @@ class EventAddSeatsView(LockedEventView):
 
     @transaction.atomic
     def post(self, request, pk):
-        event = self.get_object()
+        event = self.get_locked_event(pk)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         total = event.available_seats + serializer.validated_data["seats"]
