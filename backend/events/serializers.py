@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+
 import re
 
 from django.db import IntegrityError, transaction
@@ -46,3 +49,26 @@ class EventSerializer(serializers.ModelSerializer):
             if isinstance(cause, UniqueViolation) and cause.diag.constraint_name == "events_event_code_unique":
                 raise serializers.ValidationError({"event_code": "This event code already exists."}) from exc
             raise
+
+
+class EventSearchSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False, max_length=255)
+    venue = serializers.CharField(required=False, max_length=255)
+    category = serializers.CharField(required=False, max_length=100)
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+    price_min = serializers.DecimalField(
+        required=False, max_digits=12, decimal_places=2, min_value=Decimal("0.00")
+    )
+    price_max = serializers.DecimalField(
+        required=False, max_digits=12, decimal_places=2, min_value=Decimal("0.00")
+    )
+
+    def validate(self, attrs):
+        errors = {}
+        for lower, upper in (("date_from", "date_to"), ("price_min", "price_max")):
+            if lower in attrs and upper in attrs and attrs[lower] > attrs[upper]:
+                errors[upper] = f"Must be greater than or equal to {lower}."
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs

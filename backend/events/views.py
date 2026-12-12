@@ -1,9 +1,9 @@
 from django.utils import timezone
-from rest_framework.generics import ListCreateAPIView
+from rest_framework.generics import ListAPIView, ListCreateAPIView
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 
 from .models import Event
-from .serializers import EventSerializer
+from .serializers import EventSearchSerializer, EventSerializer
 
 
 def upcoming_events():
@@ -21,3 +21,24 @@ class EventCollectionView(ListCreateAPIView):
 
     def get_queryset(self):
         return upcoming_events()
+
+
+class EventSearchView(ListAPIView):
+    serializer_class = EventSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        query = EventSearchSerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        lookups = {
+            "name": "name__icontains",
+            "venue": "venue__icontains",
+            "category": "category__iexact",
+            "date_from": "starts_at__date__gte",
+            "date_to": "starts_at__date__lte",
+            "price_min": "ticket_price__gte",
+            "price_max": "ticket_price__lte",
+        }
+        return upcoming_events().filter(
+            **{lookups[field]: value for field, value in query.validated_data.items()}
+        )
