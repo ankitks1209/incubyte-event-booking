@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from psycopg.errors import UniqueViolation
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
 class RegistrationSerializer(serializers.Serializer):
@@ -31,3 +32,9 @@ class RegistrationSerializer(serializers.Serializer):
             if isinstance(cause, UniqueViolation) and cause.diag.constraint_name == "accounts_user_email_key":
                 raise serializers.ValidationError({"email": "This email is already registered."}) from exc
             raise
+
+
+class LoginSerializer(TokenObtainPairSerializer):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["password"].trim_whitespace = False

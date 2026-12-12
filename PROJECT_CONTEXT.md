@@ -130,3 +130,4 @@ This update supersedes earlier pending environment decisions.
 ### M2 login
 
 - Login RED: posting empty JSON to `/api/auth/login` returned 404 instead of the expected 400 (1 failed in 0.09s). The same test file specifies case-insensitive email login, access and refresh token identity, and rejection of unknown users, incorrect passwords, and inactive accounts.
+- Login RED `b0a5600` precedes the Simple JWT endpoint. Simple JWT uses Django’s existing email authentication and issues the access and refresh pair. Its login serializer preserves password whitespace to match registration. The offline regression passed 9 tests and 10 subtests, with 15 database-backed cases deselected and the existing settings-reload warning. Django system check passed. The local PostgreSQL run and GREEN commit are pending.
