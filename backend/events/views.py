@@ -1,10 +1,21 @@
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from rest_framework import status
 from rest_framework.generics import ListAPIView, ListCreateAPIView, UpdateAPIView
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from .models import Event
-from .serializers import EventSearchSerializer, EventSerializer, EventUpdateSerializer
+from .serializers import (
+    MAX_EVENT_SEATS,
+    AddSeatsSerializer,
+    EventSearchSerializer,
+    EventSerializer,
+    EventUpdateSerializer,
+)
 
 
 def upcoming_events():
@@ -54,3 +65,23 @@ class EventDetailView(UpdateAPIView):
     @transaction.atomic
     def put(self, request, *args, **kwargs):
         return super().put(request, *args, **kwargs)
+
+
+class EventAddSeatsView(APIView):
+    permission_classes = [IsAdminUser]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        event = get_object_or_404(Event.objects.select_for_update(), pk=pk, is_deleted=False)
+        serializer = AddSeatsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        total = event.available_seats + serializer.validated_data["seats"]
+        if total > MAX_EVENT_SEATS:
+            return Response(
+                {"seats": ["The resulting inventory exceeds the maximum."]},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        event.available_seats = total
+        event.save(update_fields=["available_seats", "updated_at"])
+        return Response(EventSerializer(event).data)

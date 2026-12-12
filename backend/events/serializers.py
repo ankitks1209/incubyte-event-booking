@@ -10,6 +10,9 @@ from rest_framework import serializers
 from .models import Event
 
 
+MAX_EVENT_SEATS = 2_147_483_647
+
+
 class StrictIntegerField(serializers.IntegerField):
     def to_internal_value(self, data):
         if type(data) is not int:
@@ -18,7 +21,7 @@ class StrictIntegerField(serializers.IntegerField):
 
 
 class EventSerializer(serializers.ModelSerializer):
-    available_seats = StrictIntegerField(min_value=0, max_value=2_147_483_647)
+    available_seats = StrictIntegerField(min_value=0, max_value=MAX_EVENT_SEATS)
 
     class Meta:
         model = Event
@@ -76,3 +79,7 @@ class EventSearchSerializer(serializers.Serializer):
         if errors:
             raise serializers.ValidationError(errors)
         return attrs
+
+
+class AddSeatsSerializer(serializers.Serializer):
+    seats = StrictIntegerField(min_value=1, max_value=MAX_EVENT_SEATS)
