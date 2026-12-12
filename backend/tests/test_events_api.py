@@ -1,8 +1,11 @@
-from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone as utc_timezone
 from decimal import Decimal
+from threading import Barrier
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connections
 from django.utils import timezone
 from events.models import Event
 from rest_framework.test import APIClient
@@ -143,8 +146,6 @@ def test_search_requires_authentication():
     ],
 )
 def test_search_filters_upcoming_events(customer_client, make_event, monkeypatch, filters):
-    from datetime import datetime, timezone as utc_timezone
-
     now = datetime(2030, 1, 1, tzinfo=utc_timezone.utc)
     monkeypatch.setattr(timezone, "now", lambda: now)
     matching = make_event("MATCH", starts_at=now + timedelta(days=1, hours=23))
@@ -277,3 +278,98 @@ def test_update_returns_404_for_missing_and_deleted_events(staff_client, make_ev
 
     for pk in (event.pk, event.pk + 1):
         assert staff_client.put(f"{EVENTS}/{pk}", update_payload, format="json").status_code == 404
+
+
+def test_add_seats_requires_authentication():
+    assert APIClient().post(f"{EVENTS}/1/add-seats", {}, format="json").status_code == 401
+
+
+@pytest.mark.django_db
+def test_customer_cannot_add_seats(customer_client, make_event):
+    event = make_event("LIVE-01")
+
+    response = customer_client.post(f"{EVENTS}/{event.pk}/add-seats", {"seats": 3}, format="json")
+
+    assert response.status_code == 403
+    event.refresh_from_db()
+    assert event.available_seats == 20
+
+
+@pytest.mark.django_db
+def test_staff_can_add_seats_to_a_sold_out_event(staff_client, make_event):
+    event = make_event("LIVE-01", available_seats=0)
+
+    response = staff_client.post(f"{EVENTS}/{event.pk}/add-seats", {"seats": 50}, format="json")
+
+    assert response.status_code == 200
+    assert response.data["available_seats"] == 50
+    event.refresh_from_db()
+    assert event.available_seats == 50
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("payload", [{}, {"seats": 0}, {"seats": -1}, {"seats": True},
+                                     {"seats": 1.0}, {"seats": "1"}, {"seats": None}])
+def test_add_seats_rejects_invalid_quantities(staff_client, make_event, payload):
+    event = make_event("LIVE-01")
+
+    response = staff_client.post(f"{EVENTS}/{event.pk}/add-seats", payload, format="json")
+
+    assert response.status_code == 400
+    assert "seats" in response.data
+    event.refresh_from_db()
+    assert event.available_seats == 20
+
+
+@pytest.mark.django_db
+def test_add_seats_rejects_overflow(staff_client, make_event):
+    event = make_event("LIVE-01", available_seats=2_147_483_647)
+
+    response = staff_client.post(f"{EVENTS}/{event.pk}/add-seats", {"seats": 1}, format="json")
+
+    assert response.status_code == 409
+    event.refresh_from_db()
+    assert event.available_seats == 2_147_483_647
+
+
+@pytest.mark.django_db
+def test_add_seats_returns_404_for_missing_and_deleted_events(staff_client, make_event):
+    event = make_event("LIVE-01", is_deleted=True)
+
+    for pk in (event.pk, event.pk + 1):
+        response = staff_client.post(f"{EVENTS}/{pk}/add-seats", {"seats": 1}, format="json")
+        assert response.status_code == 404
+
+    event.refresh_from_db()
+    assert event.available_seats == 20
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_add_seats_preserves_both_increments(make_event):
+    event = make_event("LIVE-01")
+    users = [
+        get_user_model().objects.create_user(f"staff-{index}@example.com", is_staff=True)
+        for index in range(2)
+    ]
+    start = Barrier(2)
+
+    def add(user, seats):
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(user)}")
+        connection = connections["default"]
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SET statement_timeout = '5s'")
+            start.wait(timeout=5)
+            return client.post(f"{EVENTS}/{event.pk}/add-seats", {"seats": seats}, format="json")
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(add, users[0], 2)
+        second = pool.submit(add, users[1], 3)
+        assert first.result(timeout=12).status_code == 200
+        assert second.result(timeout=12).status_code == 200
+
+    event.refresh_from_db()
+    assert event.available_seats == 25
