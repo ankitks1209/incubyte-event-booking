@@ -121,3 +121,4 @@ This update supersedes earlier pending environment decisions.
 
 - The local PostgreSQL transition was committed as GREEN `b0db1b9` after RED `f1bb8e3`, both with Codex co-authorship.
 - Registration RED: the Django API client posted an empty JSON object to `/api/auth/register`. The required-fields test expected HTTP 400 and observed HTTP 404 (1 failed in 0.08s). No database was needed for this request. The same test file specifies the successful customer creation case, pending a live database run.
+- Registration RED commit `0d50364` precedes the endpoint implementation. The previously failing required-fields test passed in 0.06s and Django system check found no issues. Full PostgreSQL regression evidence is pending the Mac Terminal run.
