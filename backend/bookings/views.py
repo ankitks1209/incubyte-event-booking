@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.generics import ListAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -35,3 +36,13 @@ class EventBookView(LockedEventView):
             total_price=event.ticket_price * tickets,
         )
         return Response(BookingSerializer(booking).data, status=status.HTTP_201_CREATED)
+
+
+class MyBookingsView(ListAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = BookingSerializer
+
+    def get_queryset(self):
+        return Booking.objects.filter(user=self.request.user).select_related("event").order_by(
+            "-booked_at", "-pk"
+        )
