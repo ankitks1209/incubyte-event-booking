@@ -21,7 +21,7 @@ function EventListing({ event, now }) {
       <div className="listing-action">
         <span className="price">{money(event.ticket_price)}{!started && !soldOut && <small> · {event.available_seats} seats left</small>}</span>
         {started || soldOut
-          ? <span className="listing-unavailable">{started ? 'Started' : 'Sold out'}
+          ? <span className="listing-unavailable"><span>{started ? 'Started' : 'Sold out'}</span>
             {!started && <Link className="text-button" to={destination} state={state} aria-label={`View details for ${event.name}`}>View details</Link>}
           </span>
           : <Link className="text-button" to={destination} state={state} aria-label={`Book tickets for ${event.name}`}>Book tickets <span aria-hidden="true">→</span></Link>}
