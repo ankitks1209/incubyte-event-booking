@@ -16,17 +16,20 @@ def test_session_routes_require_credentials(path):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("is_staff", [False, True])
-def test_identity_returns_current_database_role(is_staff):
-    user = get_user_model().objects.create_user("identity@example.com", is_staff=not is_staff)
+@pytest.mark.parametrize(("is_staff", "is_superuser"), [(False, False), (True, False), (True, True)])
+def test_identity_returns_current_database_role(is_staff, is_superuser):
+    user = get_user_model().objects.create_user(
+        "identity@example.com", is_staff=not is_staff, is_superuser=not is_superuser
+    )
     token = AccessToken.for_user(user)
     user.is_staff = is_staff
-    user.save(update_fields=["is_staff"])
+    user.is_superuser = is_superuser
+    user.save(update_fields=["is_staff", "is_superuser"])
 
     response = APIClient().get("/api/auth/me", HTTP_AUTHORIZATION=f"Bearer {token}")
 
     assert response.status_code == 200
-    assert response.json() == {"email": user.email, "is_staff": is_staff}
+    assert response.json() == {"email": user.email, "is_staff": is_staff, "is_superuser": is_superuser}
 
 
 @pytest.mark.django_db

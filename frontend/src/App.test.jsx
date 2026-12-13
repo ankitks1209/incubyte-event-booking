@@ -26,14 +26,14 @@ function RouteProbe() {
   return <output hidden data-testid="route">{pathname + search + hash}</output>
 }
 
-function start({ staff = false, records = [event], failBooking = false, path = '/discover', initialBookings = [] } = {}) {
+function start({ staff = false, superuser = false, records = [event], failBooking = false, path = '/discover', initialBookings = [] } = {}) {
   let bookings = initialBookings
   let events = records
   const fetcher = vi.fn(async (url, { method, body }) => {
     const { pathname } = new URL(url, 'http://evently.local')
     if (pathname === '/api/auth/register') return json({ email }, 201)
     if (pathname === '/api/auth/login') return json({ access: 'access', refresh: 'refresh' })
-    if (pathname === '/api/auth/me') return json({ email, is_staff: staff })
+    if (pathname === '/api/auth/me') return json({ email, is_staff: staff, is_superuser: superuser })
     if (pathname === '/api/events' && method === 'POST') {
       events = [...events, { ...JSON.parse(body), id: 2 }]
       return json(events[1], 201)
@@ -330,7 +330,7 @@ it('provides an Explore events action for empty booking history', async () => {
 it.each([true, false])('uses organizer sign-in and preserves role authorization for staff=%s', async (staff) => {
   const { user } = start({ staff, path: '/' })
   await user.click(screen.getByRole('link', { name: 'Organize an event' }))
-  await screen.findByRole('heading', { name: 'Organizer sign-in' })
+  expect(screen.getByRole('radio', { name: 'Event Organizer' }).checked).toBe(true)
   expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull()
   await fillCredentials(user)
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -338,10 +338,35 @@ it.each([true, false])('uses organizer sign-in and preserves role authorization 
     await screen.findByRole('heading', { name: 'Manage events' })
     expect(screen.getByRole('link', { name: 'Customer view' }).getAttribute('href')).toBe('/discover')
   } else {
-    await screen.findByRole('heading', { name: 'Staff access required' })
+    expect((await screen.findByRole('alert')).textContent).toMatch(/staff account/i)
     expect(screen.queryByRole('button', { name: 'Create event' })).toBeNull()
+    expect(screen.getByTestId('route').textContent).toBe('/organizer/sign-in')
+    await user.click(screen.getByRole('radio', { name: 'Customer' }))
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await screen.findByRole('heading', { name: 'Upcoming events' })
   }
 })
+
+it.each([[false, false], [true, false], [true, true]])(
+  'checks Administrator eligibility against identity for staff=%s and superuser=%s',
+  async (staff, superuser) => {
+    const { user, fetcher } = start({ staff, superuser, path: '/login' })
+    expect(screen.getByRole('radio', { name: 'Customer' }).checked).toBe(true)
+    await user.click(screen.getByRole('radio', { name: 'Administrator' }))
+    await fillCredentials(user)
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    if (superuser) {
+      await screen.findByRole('heading', { name: 'Manage events' })
+      expect(screen.getByTestId('route').textContent).toBe('/admin')
+    } else {
+      expect((await screen.findByRole('alert')).textContent).toMatch(/superuser account/i)
+      expect(screen.getByTestId('route').textContent).toBe('/login')
+      expect(fetcher.mock.calls.some(([url]) => url === '/api/events')).toBe(false)
+    }
+    const [, request] = fetcher.mock.calls.find(([url]) => url === '/api/auth/login')
+    expect(JSON.parse(request.body)).toEqual({ email, password })
+  },
+)
 
 
 it('applies UTC date presets and returns focus on Escape and apply', async () => {
