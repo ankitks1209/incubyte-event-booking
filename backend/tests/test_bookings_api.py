@@ -152,3 +152,45 @@ def test_booking_rolls_back_inventory_if_record_creation_fails(customer, make_ev
     event.refresh_from_db()
     assert event.available_seats == 4
     assert not Booking.objects.exists()
+
+
+@pytest.fixture
+def staff():
+    user = get_user_model().objects.create_user("booking-staff@example.com", is_staff=True)
+    return jwt_client(user)
+
+
+def test_history_requires_authentication():
+    assert APIClient().get(f"{BOOKINGS}/me").status_code == 401
+
+
+@pytest.mark.django_db
+def test_history_is_owner_scoped_and_preserves_totals_after_price_change(customer, staff, make_event):
+    event = make_event()
+    other = get_user_model().objects.create_user("other-booker@example.com")
+    first = book(customer, event, {"tickets": 2})
+    hidden = book(jwt_client(other), event, {"tickets": 1})
+    assert first.status_code == hidden.status_code == 201
+    price_update = staff.put(
+        f"{EVENTS}/{event.pk}",
+        {
+            "event_code": event.event_code,
+            "name": event.name,
+            "venue": event.venue,
+            "category": event.category,
+            "starts_at": event.starts_at.isoformat(),
+            "ticket_price": "99.00",
+        },
+        format="json",
+    )
+    assert price_update.status_code == 200
+    latest = book(customer, event, {"tickets": 1})
+    assert latest.status_code == 201
+
+    response = customer.get(f"{BOOKINGS}/me", {"user": other.pk})
+
+    assert response.status_code == 200
+    assert [row["id"] for row in response.data] == [latest.data["id"], first.data["id"]]
+    assert [row["total_price"] for row in response.data] == ["99.00", "20.50"]
+    assert response.data[1]["event"]["starts_at"] == price_update.data["starts_at"]
+    assert staff.get(f"{BOOKINGS}/me").data == []
