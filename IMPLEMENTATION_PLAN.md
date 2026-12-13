@@ -85,3 +85,12 @@ All 11 API routes; durable PostgreSQL; required React customer/admin flows; book
 - [x] Reproduce setup in a clean macOS checkout, apply all migrations to an empty PostgreSQL database, and verify there is no migration drift.
 - [x] Audit reachable Git history, development settings and release blockers. Record findings in the README and project context.
 - [ ] Preserve and audit every original AI session and verify the final repository or bundle in M8. External submission, publication and deployment require separate approval.
+
+## M7 execution checklist
+
+- [x] Configure the Ubuntu GitHub Actions workflow around the private PostgreSQL test socket and existing test safeguards.
+- [x] Run workflow lint and local equivalents, verify Linux-targeted dependency resolution, and document the pending native Linux run.
+- [x] Verify the final two-role login, README setup, demo catalogue repeatability and private organizer provisioning.
+- [x] Audit tracked paths and branch ancestry, and rehearse fast-forward integration in a disposable clone.
+- [ ] Verify a hosted Actions run after an approved remote is available. Production deployment is optional and requires separate approval.
+- [ ] Stop before M8. Preserve the original AI-session records and audit the final archive before preparing the submission handoff.

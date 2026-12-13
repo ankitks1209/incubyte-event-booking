@@ -1,0 +1,63 @@
+name: CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          # Only used to initialize this disposable service. No host port is published.
+          POSTGRES_PASSWORD: ci-service-only
+          POSTGRES_INITDB_ARGS: --auth-local=trust
+          PGPORT: '55433'
+        volumes:
+          - /tmp/evently-ci-postgres:/var/run/postgresql
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -p 55433 -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt
+          python -m pip check
+          npm --prefix frontend ci --no-audit --no-fund
+      - name: Prepare PostgreSQL test role
+        run: |
+          # Keep the same fail-closed socket and role checks as the local suite.
+          test -S /tmp/evently-ci-postgres/.s.PGSQL.55433
+          ln -sT /tmp/evently-ci-postgres .local-postgres-test
+          psql -X -v ON_ERROR_STOP=1 -h "$PWD/.local-postgres-test" -p 55433 -U postgres -d postgres \
+            -c 'CREATE ROLE booking_test_runner LOGIN CREATEDB'
+      - name: Check Django, migrations, lint and backend tests
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.testing
+        run: |
+          BOOKING_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          export BOOKING_SECRET_KEY
+          python -m ruff check --select E4,E7,E9,F backend
+          python backend/manage.py check
+          python backend/manage.py makemigrations --check --dry-run
+          python -m pytest -q --cov=accounts --cov=bookings --cov=events --cov=config --cov-branch --cov-report=term-missing
+      - name: Test and build frontend
+        run: |
+          npm --prefix frontend test
+          npm --prefix frontend run build

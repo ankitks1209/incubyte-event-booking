@@ -26,7 +26,7 @@ environment file or cloud credentials.
 
 ### Use local PostgreSQL for development
 
-Development uses a dedicated PostgreSQL cluster in the ignored `.local-postgres/` directory. It has no TCP listener and uses a private Unix socket on port number `55432`. Tests use their own local cluster. Keep `BOOKING_SECRET_KEY` from `.env.dev`; local development does not use its Neon connection settings.
+Development uses a dedicated PostgreSQL cluster in the ignored `.local-postgres/` directory. It has no TCP listener and uses a private Unix socket on port `55432`. Tests use their own local cluster. Local setup only needs `BOOKING_SECRET_KEY` in `.env.dev`. The example’s Neon placeholders can be left unused.
 
 For a fresh setup, copy `.env.dev.example` to an ignored `.env.dev` if missing and set a private `BOOKING_SECRET_KEY`. Install `postgresql@18` with Homebrew if it is missing. Then run from the project root on your Mac:
 
@@ -72,10 +72,15 @@ Use `config.settings.local_development` for `runserver` after loading `.env.dev`
 
 ### Run Evently
 
-With the development database running and `.env.dev` loaded as above, start Django and leave it running:
+With the development database running, load `.env.dev` in the same terminal that starts Django:
 
 ```sh
-DJANGO_SETTINGS_MODULE=config.settings.local_development .venv/bin/python backend/manage.py runserver 127.0.0.1:8000
+(
+  set -a
+  source ./.env.dev || exit 1
+  set +a
+  DJANGO_SETTINGS_MODULE=config.settings.local_development .venv/bin/python backend/manage.py runserver 127.0.0.1:8000
+)
 ```
 
 In a second terminal, from the repository root with Node 24:
@@ -100,7 +105,9 @@ Send JSON with `email` and `password` to the two authentication routes.
 
 Registration rejects invalid fields and duplicate emails with `400`. Login returns `401` for incorrect credentials or inactive accounts. Send the access token in the `Authorization: Bearer <access>` header on protected requests. For staff-only views, DRF checks the authenticated user's `is_staff` flag. An otherwise valid customer token receives `403`. Missing, invalid and expired credentials receive `401`.
 
-After the local development migrations, create a staff account from the repository root. Enter and confirm the password at the hidden prompts.
+Sign-in offers Customer and Event Organizer. Customer is the default and opens `/discover` or restores the original protected destination. **Organize an event** preselects Event Organizer. The sign-in form checks the staff flag returned by Django before opening `/admin`, and Django enforces staff access on event mutations. Public registration creates a customer account.
+
+After the local development migrations, run `createadmin` from the repository root to provision an organizer. Substitute your operator’s email address and set a private password at the hidden prompts.
 
 ```sh
 (
@@ -111,14 +118,20 @@ After the local development migrations, create a staff account from the reposito
 )
 ```
 
-The command uses Django's password validators, creates a staff account without superuser privileges, and rejects existing email addresses. Use that account at **Organize an event** on the landing page. Public registration creates a customer account.
+`createadmin` validates the password, provisions staff access, and rejects existing email addresses.
 
 ### Populate the local demo catalogue
 
-After applying the local development migrations and loading `.env.dev`, choose a future start date. For the batch used in the acceptance screenshots:
+After applying the local development migrations, choose a future start date in `YYYY-MM-DD` form. This macOS example creates a batch starting seven days from today:
 
 ```sh
-.venv/bin/python backend/manage.py seed_demo_events --settings=config.settings.local_development --start-date 2026-12-20
+(
+  set -a
+  source ./.env.dev || exit 1
+  set +a
+  start_date="$(date -v+7d +%F)"
+  .venv/bin/python backend/manage.py seed_demo_events --settings=config.settings.local_development --start-date "$start_date"
+)
 ```
 
 The command creates 15 fictional upcoming events, three per category, with free, paid, low-stock, and sold-out entries. Repeat the same date to leave existing records and edits intact. The command checks the private local development socket and database before writing. It runs only when invoked explicitly and creates no accounts.
@@ -184,7 +197,14 @@ The final suite passed 26 frontend tests, the Vite build, and 145 backend tests 
 
 The backend suite covers attempts to self-assign staff privileges, staff-only mutations with a customer token, another user’s cancellation, and invalid ticket quantities. Independent PostgreSQL connections verify the last-seat race, concurrent cancellation and inventory contention.
 
-Django’s deploy check against local settings flagged debug mode, HTTPS redirect, HSTS, secure CSRF cookies and frame protection. A production settings module and hosting configuration remain pending. The repo-wide Ruff format check flagged 20 pre-existing files. The original AI session archive in [prompts/](prompts/) remains a submission requirement.
+Django’s deploy check against local settings flagged debug mode, HTTPS redirect, HSTS, secure CSRF cookies and frame protection. Production settings and hosting remain pending. Local frontend requests rely on Vite’s `/api` proxy. A production host would need to route `/api` to Django on the same origin or explicitly configure cross-origin access. The repo-wide Ruff format check flagged 20 pre-existing files. The original AI session archive in [prompts/](prompts/) remains a submission requirement.
+
+### M7 verification and role sign-in follow-up
+
+- Two-role sign-in at `7e54803` passed 146 PostgreSQL backend tests and 10 subtests, 29 frontend tests, and the production build. Chrome verified both choices, rejection of customer credentials under Event Organizer, and keyboard selection. Axe reported zero violations across 27 states at 390, 768 and 1440 px. [Mobile sign-in](docs/screenshots/m7-unified-login-390.jpg) · [Desktop sign-in](docs/screenshots/m7-unified-login-1440.jpg)
+- The [CI workflow](.github/workflows/ci.yml) targets Ubuntu 24.04 with Python 3.13, Node 24 and a job-scoped PostgreSQL 18 service. It runs Django and migration checks, focused Ruff lint, backend tests with coverage, frontend tests, and the build. The service only exposes a Unix socket to the job, and the test runner validates the maintenance role before creating a disposable database. The workflow uses no repository secrets or Neon configuration.
+- `actionlint` passed. A clean macOS checkout reran the backend workflow commands with an equivalent PostgreSQL socket and role, plus `npm ci`, frontend tests and the build. All 17 pinned Python wheels resolved for Linux x64, and the npm lockfile installed for Linux x64/glibc with lifecycle scripts disabled on macOS. Native Linux execution and the first hosted Actions run remain unverified.
+- In disposable local development, the documented seed created 15 events and an identical rerun skipped all 15. The interactive `createadmin` command accepted a private password, and the resulting staff account authenticated successfully.
 
 ### Earlier backend evidence
 
@@ -210,3 +230,5 @@ During M5.1, Codex ported the supplied Evently source to React, added routing an
 During M5.2, Codex helped implement and test the guarded demo catalogue, customer and organizer journeys, and discovery filter toolbar, then verified them against PostgreSQL in Chrome.
 
 During M6, Codex reran the suites, built the app from a clean checkout, and audited coverage and Git history. Separating coverage for business modules from configuration and tooling made the remaining test gaps easier to see.
+
+During M7, Codex implemented and tested the unified sign-in and configured the workflow around the existing database isolation guard. Local workflow verification and Linux dependency resolution were recorded separately from a hosted CI run.
