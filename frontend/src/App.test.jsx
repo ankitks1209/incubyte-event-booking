@@ -104,11 +104,12 @@ it('registers, signs in and sends all search fields without inventing event data
 it('reviews a booking, confirms once, then cancels through My Bookings', async () => {
   const { user, fetcher } = start()
   await login(user)
-  await user.click(await screen.findByRole('link', { name: 'Book Friday Quartet' }))
+  await user.click(await screen.findByRole('link', { name: 'Book tickets for Friday Quartet' }))
   const quantity = await screen.findByLabelText('Tickets')
   await user.clear(quantity)
   await user.type(quantity, '2')
   await user.click(screen.getByRole('button', { name: 'Review booking' }))
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Review booking' }))
   await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
   await screen.findByRole('heading', { name: 'Booking confirmed' })
   expect(JSON.parse(fetcher.mock.calls.find(([url]) => url.endsWith('/book'))[1].body)).toEqual({ tickets: 2 })
@@ -122,7 +123,7 @@ it('reviews a booking, confirms once, then cancels through My Bookings', async (
 it('asks the customer to check history after an ambiguous booking response', async () => {
   const { user, fetcher } = start({ failBooking: true })
   await login(user)
-  await user.click(await screen.findByRole('link', { name: 'Book Friday Quartet' }))
+  await user.click(await screen.findByRole('link', { name: 'Book tickets for Friday Quartet' }))
   await user.click(await screen.findByRole('button', { name: 'Review booking' }))
   await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
   expect((await screen.findByRole('alert')).textContent).toMatch(/check my bookings/i)
