@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, expect, it, vi } from 'vitest'
+import { App } from './App'
+
+const event = {
+  id: 1, event_code: 'CONCERT', name: 'Friday Quartet', venue: 'Civic Hall',
+  category: 'Music', starts_at: '2099-07-14T18:00:00Z', ticket_price: '10.00', available_seats: 5,
+}
+const booked = {
+  id: 7, event, ticket_count: 2, total_price: '20.00',
+  booked_at: '2099-07-12T18:00:00Z', status: 'confirmed', cancelled_at: null,
+}
+const email = 'customer@example.com'
+const password = 'demo-passphrase'
+const json = (body, status = 200) => ({
+  ok: status < 400, status, json: async () => body,
+})
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+function start({ staff = false, records = [event], failBooking = false } = {}) {
+  let bookings = []
+  let events = records
+  const fetcher = vi.fn(async (url, { method, body }) => {
+    const { pathname } = new URL(url, 'http://evently.local')
+    if (pathname === '/api/auth/register') return json({ email }, 201)
+    if (pathname === '/api/auth/login') return json({ access: 'access', refresh: 'refresh' })
+    if (pathname === '/api/auth/me') return json({ email, is_staff: staff })
+    if (pathname === '/api/events' && method === 'POST') {
+      events = [...events, { ...JSON.parse(body), id: 2 }]
+      return json(events[1], 201)
+    }
+    if (pathname === '/api/events/1' && method === 'PUT') {
+      events = [{ ...events[0], ...JSON.parse(body) }]
+      return json(events[0])
+    }
+    if (pathname === '/api/events/1' && method === 'DELETE') {
+      events = []
+      return { status: 204 }
+    }
+    if (pathname === '/api/events/1/add-seats') {
+      events = [{ ...events[0], available_seats: events[0].available_seats + JSON.parse(body).seats }]
+      return json(events[0])
+    }
+    if (pathname === '/api/events') return json(events)
+    if (pathname === '/api/events/search') return json([])
+    if (pathname === '/api/events/1/book') {
+      if (failBooking) throw new TypeError('Connection lost')
+      bookings = [booked]
+      return json(booked, 201)
+    }
+    if (pathname === '/api/bookings/me') return json(bookings)
+    if (pathname === '/api/bookings/7/cancel') {
+      bookings = [{ ...booked, status: 'cancelled' }]
+      return json(bookings[0])
+    }
+    throw new Error(`Unexpected ${method} ${url}`)
+  })
+  vi.stubGlobal('fetch', fetcher)
+  render(<MemoryRouter><App /></MemoryRouter>)
+  return { user: userEvent.setup(), fetcher }
+}
+
+async function fillCredentials(user) {
+  await user.type(screen.getByLabelText('Email'), email)
+  await user.type(screen.getByLabelText('Password'), password)
+}
+
+async function login(user) {
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('heading', { name: 'Upcoming events' })
+}
+
+it('registers, signs in and sends all search fields without inventing event data', async () => {
+  const { user, fetcher } = start()
+  await user.click(screen.getByRole('link', { name: 'Create an account' }))
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  await screen.findByText('Account created. Sign in to continue.')
+  await login(user)
+  await screen.findByRole('heading', { name: event.name })
+  await user.type(screen.getByLabelText('Event name'), 'Quartet')
+  await user.type(screen.getByLabelText('Venue'), 'Civic')
+  await user.click(screen.getByText('Date and price'))
+  await user.type(screen.getByLabelText('From date'), '2099-07-01')
+  await user.type(screen.getByLabelText('To date'), '2099-07-31')
+  await user.type(screen.getByLabelText('Minimum price'), '5')
+  await user.type(screen.getByLabelText('Maximum price'), '15')
+  await user.click(screen.getByRole('button', { name: 'Search', exact: true }))
+  await user.click(screen.getByRole('button', { name: 'Music', exact: true }))
+  await screen.findByText('No events match these filters.')
+  const search = fetcher.mock.calls.map(([url]) => url).filter((url) => url.includes('/search')).at(-1)
+  expect(Object.fromEntries(new URL(search, 'http://evently.local').searchParams)).toEqual({
+    name: 'Quartet', venue: 'Civic', category: 'Music', date_from: '2099-07-01',
+    date_to: '2099-07-31', price_min: '5', price_max: '15',
+  })
+  expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull()
+})
+
+it('reviews a booking, confirms once, then cancels through My Bookings', async () => {
+  const { user, fetcher } = start()
+  await login(user)
+  await user.click(await screen.findByRole('link', { name: 'Book Friday Quartet' }))
+  const quantity = await screen.findByLabelText('Tickets')
+  await user.clear(quantity)
+  await user.type(quantity, '2')
+  await user.click(screen.getByRole('button', { name: 'Review booking' }))
+  await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
+  await screen.findByRole('heading', { name: 'Booking confirmed' })
+  expect(JSON.parse(fetcher.mock.calls.find(([url]) => url.endsWith('/book'))[1].body)).toEqual({ tickets: 2 })
+  await user.click(screen.getByRole('link', { name: 'View my bookings' }))
+  await user.click(await screen.findByRole('button', { name: 'Cancel booking' }))
+  await user.click(screen.getByRole('button', { name: 'Confirm cancellation' }))
+  await screen.findByText('Cancelled')
+  expect(screen.queryByRole('button', { name: 'Cancel booking' })).toBeNull()
+})
+
+it('asks the customer to check history after an ambiguous booking response', async () => {
+  const { user, fetcher } = start({ failBooking: true })
+  await login(user)
+  await user.click(await screen.findByRole('link', { name: 'Book Friday Quartet' }))
+  await user.click(await screen.findByRole('button', { name: 'Review booking' }))
+  await user.click(screen.getByRole('button', { name: 'Confirm booking' }))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/check my bookings/i)
+  expect(screen.queryByRole('button', { name: 'Confirm booking' })).toBeNull()
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/book'))).toHaveLength(1)
+})
+
+it('gives staff create, edit, inventory and delete controls', async () => {
+  const { user, fetcher } = start({ staff: true })
+  await login(user)
+  await user.click(screen.getByRole('link', { name: 'Admin' }))
+  const record = await screen.findByRole('article', { name: event.name })
+  await user.click(within(record).getByRole('button', { name: 'Edit' }))
+  await user.clear(screen.getByLabelText('Name'))
+  await user.type(screen.getByLabelText('Name'), 'Evening Quartet')
+  await user.click(screen.getByRole('button', { name: 'Save event' }))
+  const edited = await screen.findByRole('article', { name: 'Evening Quartet' })
+  await user.click(within(edited).getByRole('button', { name: 'Add seats' }))
+  await user.type(screen.getByLabelText('Seats to add'), '3')
+  await user.click(screen.getByRole('button', { name: 'Save seats' }))
+  await screen.findByText('8 seats available')
+  await user.click(screen.getByRole('button', { name: 'Create event' }))
+  for (const [label, value] of Object.entries({
+    'Event code': 'NEW', Name: 'New Show', Venue: 'Studio', Category: 'Talks',
+    'Start time': '2099-07-20T19:00', 'Ticket price': '30', 'Available seats': '6',
+  })) await user.type(screen.getByLabelText(label), value)
+  await user.click(screen.getByRole('button', { name: 'Save event' }))
+  await screen.findByRole('article', { name: 'New Show' })
+  await user.click(within(edited).getByRole('button', { name: 'Delete' }))
+  await user.click(screen.getByRole('button', { name: 'Confirm deletion' }))
+  await screen.findByText('Event deleted.')
+  expect(fetcher.mock.calls.some(([url, options]) => url === '/api/events/1' && options.method === 'DELETE')).toBe(true)
+})
