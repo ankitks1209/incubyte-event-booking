@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { DiscoveryFilters } from './DiscoveryFilters'
 import { ErrorNotice, eventDate, eventTime, hasStarted, money, useClock, useResource } from './shared'
 
 import { CategoryArtwork } from './TicketArtwork'
 
-const blank = { name: '', venue: '', date_from: '', date_to: '', price_min: '', price_max: '' }
+const blank = { name: '', venue: '' }
 
 function EventListing({ event, now }) {
   const { pathname, search } = useLocation()
@@ -36,7 +37,6 @@ export function Home() {
     Object.keys(blank).map((key) => [key, params.get(key) || '']),
   ))
   const category = params.get('category') || ''
-  const [validation, setValidation] = useState('')
   const base = useResource('/api/events')
   const filtered = useResource(params.size ? `/api/events/search?${params}` : null)
   const results = params.size ? filtered : base
@@ -50,30 +50,25 @@ export function Home() {
 
   function search(event) {
     event.preventDefault()
-    if (draft.date_from && draft.date_to && draft.date_from > draft.date_to) {
-      setValidation('The end date must be on or after the start date.')
-      return
+    updateFilters({ name: draft.name.trim(), venue: draft.venue.trim() })
+  }
+
+  function updateFilters(fields) {
+    const next = new URLSearchParams(params)
+    for (const [key, value] of Object.entries(fields)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
     }
-    if (draft.price_min && draft.price_max && Number(draft.price_min) > Number(draft.price_max)) {
-      setValidation('The maximum price must be at least the minimum price.')
-      return
-    }
-    setValidation('')
-    const next = Object.entries({ ...draft, name: draft.name.trim(), venue: draft.venue.trim(), category })
-    setParams(new URLSearchParams(next.filter(([, value]) => value)), { replace: true })
+    setParams(next, { replace: true })
   }
 
   function selectCategory(label) {
-    const next = new URLSearchParams(params)
-    if (label) next.set('category', label)
-    else next.delete('category')
-    setParams(next, { replace: true })
+    updateFilters({ category: label })
   }
 
   function clear() {
     setDraft(blank)
     setParams({}, { replace: true })
-    setValidation('')
   }
 
   return <>
@@ -83,18 +78,8 @@ export function Home() {
         <label>Venue<input placeholder="Search venues" {...field('venue')} /></label>
         <button className="button primary" type="submit">Search</button>
       </div>
-      <details className="search-options">
-        <summary>Date and price</summary>
-        <p className="filter-note">Date ranges use UTC.</p>
-        <div className="range-fields">
-          <label>From date<input type="date" {...field('date_from')} /></label>
-          <label>To date<input type="date" {...field('date_to')} /></label>
-          <label>Minimum price<input type="number" min="0" step="0.01" {...field('price_min')} /></label>
-          <label>Maximum price<input type="number" min="0" step="0.01" {...field('price_max')} /></label>
-        </div>
-      </details>
-      <ErrorNotice error={validation} />
     </form>
+    <DiscoveryFilters params={params} now={now} onApply={updateFilters} onClear={clear} />
 
     <section id="results" className="wrap results" aria-labelledby="discovery-title">
       <h1 id="discovery-title">Discover events</h1>
@@ -104,7 +89,6 @@ export function Home() {
       </nav>}
       <div className="section-heading">
         <h2 id="results-title">{params.size ? 'Search results' : 'Upcoming events'}</h2>
-        {params.size > 0 && <button className="text-button" onClick={clear}>Clear filters</button>}
       </div>
       <p className="result-count" role="status">{results.loading ? 'Loading events…' : results.data?.length > 0 && params.size
         ? `${results.data.length} ${results.data.length === 1 ? 'event' : 'events'} found` : ''}</p>

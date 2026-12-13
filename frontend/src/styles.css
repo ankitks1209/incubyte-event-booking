@@ -48,12 +48,9 @@ ul { list-style: none; }
 .wordmark { font: 600 2rem/1 var(--serif); letter-spacing: -.045em; }
 .wordmark span { color: var(--orange); }
 .search { padding-block: 1.25rem .65rem; }
-.search-row, .range-fields, .editor-fields { display: grid; align-items: end; gap: .8rem; }
+.search-row, .editor-fields { display: grid; align-items: end; gap: .8rem; }
 .search-row { grid-template-columns: 1fr 1fr auto; }
-.range-fields, .editor-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.search-options { color: var(--muted); }
-.search-options summary { width: fit-content; min-height: 44px; padding-block: .65rem; font-weight: 600; }
-.search-options[open] { margin-bottom: .8rem; }
+.editor-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 label { @apply grid gap-1; font-size: .95rem; font-weight: 650; min-width: 0; }
 input { width: 100%; min-width: 0; min-height: 44px; padding: .48rem .72rem; border: 1px solid var(--control); border-radius: 2px; background: var(--paper); font-weight: 400; font-size: 1rem; color: var(--ink); }
 input::placeholder { color: var(--muted); }
@@ -86,8 +83,7 @@ input::placeholder { color: var(--muted); }
 .listing-action { @apply flex items-center justify-between gap-2; flex-wrap: wrap; margin-top: auto; padding-top: .4rem; min-height: 44px; }
 .price, input[type="number"] { font-variant-numeric: tabular-nums; }
 .price { font-weight: 700; }
-.price small, .filter-note, .result-count { color: var(--muted); font-weight: 400; }
-.filter-note { margin-block: .15rem .55rem; }
+.price small, .result-count { color: var(--muted); font-weight: 400; }
 .result-count:not(:empty) { margin-bottom: .65rem; }
 .page { padding-block: 2rem 4rem; }
 .page > h1 { margin-bottom: 1.1rem; }
@@ -113,7 +109,6 @@ input::placeholder { color: var(--muted); }
   .site-header nav { gap: 0 .8rem; }
   .site-header nav :is(a, button) { font-size: .92rem; }
   .search-row, .event-grid { grid-template-columns: minmax(0, 1fr); }
-  .range-fields { gap: .6rem; }
   .editor-fields { grid-template-columns: minmax(0, 1fr); }
   .categories { column-gap: .85rem; }
   .listing { padding-block: .7rem; }
