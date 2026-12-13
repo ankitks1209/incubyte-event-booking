@@ -1,6 +1,6 @@
 # Incubyte Event Ticket Booking System
 
-The Django and PostgreSQL backend provides authentication, event discovery and administration, ticket booking, and cancellation. The React frontend is the next milestone.
+Evently is an event discovery and ticket booking app. Its React frontend connects to a Django REST Framework API backed by PostgreSQL.
 
 ## Local setup
 
@@ -70,6 +70,23 @@ For a fresh setup, copy `.env.dev.example` to an ignored `.env.dev` if missing a
 
 Use `config.settings.local_development` for `runserver` after loading `.env.dev` as shown above.
 
+### Run Evently
+
+With the development database running and `.env.dev` loaded as above, start Django and leave it running:
+
+```sh
+DJANGO_SETTINGS_MODULE=config.settings.local_development .venv/bin/python backend/manage.py runserver 127.0.0.1:8000
+```
+
+In a second terminal, from the repository root with Node 24:
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Open the address Vite prints. Its `/api` proxy defaults to `http://127.0.0.1:8000`. Set `EVENTLY_API_TARGET` when starting Vite to override the backend address. Add upcoming events through a staff account to populate discovery. The staff workspace lists upcoming events through the existing public event-list contract.
+
 ### Accounts
 
 Send JSON with `email` and `password` to the two authentication routes.
@@ -78,6 +95,8 @@ Send JSON with `email` and `password` to the two authentication routes.
 | --- | --- |
 | `POST /api/auth/register` | `201` with the normalized `email` |
 | `POST /api/auth/login` | `200` with `access` and `refresh` tokens |
+| `GET /api/auth/me` | Authenticated. `200` with `email` and the current `is_staff` flag. |
+| `POST /api/auth/refresh` with `{"refresh":"…"}` | `200` with a new `access` token. Invalid, expired, or inactive sessions return `401`. |
 
 Registration rejects invalid fields and duplicate emails with `400`. Login returns `401` for incorrect credentials or inactive accounts. Send the access token in the `Authorization: Bearer <access>` header on protected requests. For staff-only views, DRF checks the authenticated user's `is_staff` flag. An otherwise valid customer token receives `403`. Missing, invalid and expired credentials receive `401`.
 
@@ -114,12 +133,18 @@ Create events with `event_code`, `name`, `venue`, `category`, `starts_at`, `tick
 
 Booking responses contain `id`, `event` (with `id`, `event_code`, `name`, and `starts_at`), `ticket_count`, `total_price`, `booked_at`, `status`, and `cancelled_at`. The total is calculated from the event price when the booking is confirmed. Event metadata in the response reflects the current event. `cancelled_at` is null until cancellation. Use a positive JSON integer for `tickets`.
 
-Invalid input returns `400` with field errors. Missing or deleted events and missing or unowned bookings return `404`. Started events, insufficient inventory, repeated cancellation, and other business-state conflicts return `409` with a `detail` or field error. Staff additions reserve enough capacity to restore every confirmed ticket. Staff access is enforced by the backend using the account's `is_staff` flag. Login currently returns only tokens, so frontend role display and token refresh are integration decisions.
+Invalid input returns `400` with field errors. Missing or deleted events and missing or unowned bookings return `404`. Started events, insufficient inventory, repeated cancellation, and other business-state conflicts return `409` with a `detail` or field error. Staff additions reserve enough capacity to restore every confirmed ticket. Staff access is enforced by the backend using the account's `is_staff` flag. The frontend discovers the current role through `/api/auth/me`. Tokens stay in memory, so a reload or sign-out ends the browser session. Concurrent access-token failures share one refresh, and each definitively rejected request is replayed at most once. After an ambiguous booking or cancellation failure the frontend sends the user to check My Bookings before retrying.
+
+## Frontend verification
+
+- `npm --prefix frontend test` passed 9 tests. `npm --prefix frontend run build` produced the Vite build.
+- A headless Chrome run against Vite preview, Django, and disposable PostgreSQL exercised registration, login and expiring access-token refresh, combined search filters, filter restoration, booking, cancellation, staff route protection, and all four staff mutations.
+- The homepage was reviewed at [390 px](docs/screenshots/evently-390.png), [768 px](docs/screenshots/evently-768.png), and [1440 px](docs/screenshots/evently-1440.png) with events seeded into the test database. The browser run verified keyboard focus and zero axe WCAG 2.1 AA violations in the six captured states. See [asset credits](frontend/ASSETS.md).
 
 ## Backend test report
 
-- `./scripts/test-local -q` passed 135 tests and 10 subtests on isolated PostgreSQL. The existing settings-reload warning appeared once.
-- `./scripts/test-local -q --cov=accounts --cov=bookings --cov=events --cov=config --cov-report=term-missing` reported 88% line coverage overall and 100% for booking models, serializers, and views.
+- The M5 regression, `./scripts/test-local -q`, passed 142 tests and 10 subtests on isolated PostgreSQL with one existing settings-reload warning.
+- At the M4 checkpoint, `./scripts/test-local -q --cov=accounts --cov=bookings --cov=events --cov=config --cov-report=term-missing` reported 88% line coverage overall and 100% for booking models, serializers, and views.
 - Real PostgreSQL race tests verified one last-seat winner, one seat restoration on concurrent cancellation, and serialized outcomes for deletion and inventory increments racing with booking. A loopback HTTP smoke test verified registration, login, event listing, booking, history, and cancellation.
 - Django system and migration consistency checks, focused Ruff lint, and booking module formatting passed. The backend-wide format check reported the same 18 files as the M3 checkpoint. See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for commit-level evidence.
 
@@ -132,3 +157,5 @@ During M3, Codex helped turn the event API requirements into PostgreSQL-backed t
 
 
 During M4, Codex helped specify and implement booking and cancellation through RED/GREEN tests. It used separate PostgreSQL connections to verify which requests were blocked on the event lock and checked that failed writes rolled back both sides of the transaction. The capacity regression showed that a seat increment could exhaust the room needed for later cancellation, so confirmed tickets now count toward the limit.
+
+During M5, Codex helped plan the search-first design, write failing API and UI tests, implement the session and interface flows, and verify them through Chrome against the real backend. The browser audit found a mismatch between booking link text and accessible names. The fix was covered by a frontend regression test and verified by an axe rerun.

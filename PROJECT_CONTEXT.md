@@ -4,7 +4,7 @@
 - Assessment: TDD Kata: Event Ticket Booking System (four-page official PDF).
 - Deadline: 13 December 2026, 22:00 IST; internal submission target 19:00 IST.
 - M1 environment and backend foundation acceptance passed on 2026-12-13 IST. Development migrations passed on local PostgreSQL 18.7. The Neon test result is historical. The approved local-only transition passed the full local suite (11 tests and 10 subtests).
-- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 and M4 passed their local acceptance audits. The backend checkpoint is recorded below and M5 awaits approval. Frontend detailed design is deferred until the backend API is working; frontend remains mandatory.
+- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 and M4 passed local acceptance. M5 implementation and its local acceptance audit are complete on `m5-evently-frontend`. M6 awaits approval.
 - Learning goal: Ankit wants to learn Django through hands-on implementation and be able to explain all engineering decisions. Do not substitute FastAPI or blindly generate code.
 
 ## Source of truth
@@ -219,3 +219,23 @@ Refactor `ce02559` shared the exact-start predicate between booking and cancella
 - Django system check reported no issues. `makemigrations --check --dry-run` on local test PostgreSQL reported no changes. Focused Ruff `E4,E7,E9,F`, booking module formatting, and `git diff --check` passed. The backend-wide Ruff format check flagged the same 18 files as `a7b6cf1`. An OpenAPI generator is not configured.
 - README records the request and response shapes, error conventions, and test report. JWT login provides access and refresh tokens. The backend authorizes staff using the current account record. A frontend-facing role indicator and refresh flow remain integration decisions for M5.
 - M4 is accepted locally. The next approval gate is M5 frontend implementation.
+
+
+## M5 Evently frontend acceptance
+
+M5 started at the exact M4 checkout `f4e6a77` on the new local `m5-evently-frontend` branch. Both `main` at `a7b6cf1` and M4 are ancestors. The branch supports fast-forward integration. Every assisted commit carries the Codex co-author trailer.
+
+| Slice | RED | GREEN | Verified |
+| --- | --- | --- | --- |
+| Identity and JWT refresh | `1e4f833` | `9865a9e` | Seven cases saw missing-route 404s before identity, live role, active refresh, and expiry checks passed. |
+| Bounded in-memory session refresh | `4d5a4fe` | `d3961d7` | Three cases exposed missing coordination. Five session tests passed after shared refresh and one bounded retry. |
+| Customer and staff workflows | `11e42c8` | `2543ae5` | Four UI cases failed on absent controls before the complete React app was implemented. |
+| Booking accessibility | `7e75f20` | `4448090` | Two UI cases failed on booking link names. Visible labels, review focus, and restoration of applied homepage filters were verified after the fix. |
+
+- The browser uses the Django API via Vite's local `/api` proxy. `GET /api/auth/me` exposes the current account role. Simple JWT refresh issues a replacement access token. Authentication failures can refresh and replay once. Network or server failures after booking or cancellation require checking history. Django remains the authorization boundary.
+- `./scripts/test-local -q` passed 142 tests and 10 subtests with the existing settings warning. Focused backend Ruff checks, frontend `npm test` (9 tests), `npm run build`, and `git diff --check` passed.
+- A Chrome integration test against Vite preview, Django, and isolated PostgreSQL passed. It exercised registration, expired-token refresh, all search inputs, filter restoration, booking and cancellation, customer denial at the staff route, and staff create/edit/add-seats/delete. It checked the final booking state and inventory in PostgreSQL.
+- Independent Impeccable design and detector reviews used Chrome captures. The initial design review scored 27/40. Findings addressed in the acceptance pass include losing applied filters on return, booking link names, hover resembling selection, hidden availability counts, and uneven action baselines. The final detector scan of `frontend/src` returned no findings. Axe found no WCAG 2.1 A/AA violations in six captured views after the fix, and 390, 768 and 1440 px homepage captures had no horizontal overflow. Browser evidence came from headless Chrome. The Impeccable live overlay was not used.
+- Remaining limitations include session reset on a full reload, staff listings limited to upcoming events by the current API, and no cross-origin or deployed setup. Search uses UTC dates and displays the venue event time in the visitor's local timezone. The complete original AI session archive remains a submission requirement.
+
+M5 stops at local acceptance. M6 is the next approval gate.
