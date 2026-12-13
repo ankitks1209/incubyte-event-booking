@@ -11,7 +11,6 @@ import { ErrorNotice } from './shared'
 const signInRoles = [
   ['customer', 'Customer'],
   ['organizer', 'Event Organizer'],
-  ['administrator', 'Administrator'],
 ]
 
 function AccountForm({ register = false, defaultRole = 'customer' }) {

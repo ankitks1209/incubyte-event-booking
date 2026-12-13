@@ -18,9 +18,6 @@ export function SessionProvider({ children }) {
       if (role === 'organizer' && identity.is_staff !== true) {
         throw new Error('Event Organizer sign-in requires a staff account.')
       }
-      if (role === 'administrator' && (identity.is_staff !== true || identity.is_superuser !== true)) {
-        throw new Error('Administrator sign-in requires a superuser account with staff access.')
-      }
       setUser(identity)
       setExpired(false)
     } catch (error) {
