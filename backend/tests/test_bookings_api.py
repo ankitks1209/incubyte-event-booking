@@ -194,3 +194,89 @@ def test_history_is_owner_scoped_and_preserves_totals_after_price_change(custome
     assert [row["total_price"] for row in response.data] == ["99.00", "20.50"]
     assert response.data[1]["event"]["starts_at"] == price_update.data["starts_at"]
     assert staff.get(f"{BOOKINGS}/me").data == []
+
+
+def cancel(client, booking_id):
+    return client.post(f"{BOOKINGS}/{booking_id}/cancel")
+
+
+@pytest.fixture
+def confirmed_booking(customer, make_event):
+    event = make_event()
+    response = book(customer, event, {"tickets": 2})
+    assert response.status_code == 201
+    return Booking.objects.get(pk=response.data["id"])
+
+
+def test_cancellation_requires_authentication():
+    assert cancel(APIClient(), 1).status_code == 401
+
+
+@pytest.mark.django_db
+def test_cancellation_restores_seats_and_retains_history(customer, confirmed_booking):
+    booking = confirmed_booking
+    event = booking.event
+
+    response = cancel(customer, booking.pk)
+
+    assert response.status_code == 200
+    assert response.data["status"] == "cancelled"
+    assert response.data["total_price"] == "20.50"
+    assert response.data["cancelled_at"]
+    assert cancel(customer, booking.pk).status_code == 409
+    booking.refresh_from_db()
+    event.refresh_from_db()
+    assert booking.status == Booking.Status.CANCELLED
+    assert timezone.is_aware(booking.cancelled_at)
+    assert event.available_seats == 4
+    assert customer.get(f"{BOOKINGS}/me").data == [response.data]
+
+
+@pytest.mark.django_db
+def test_cancellation_only_exposes_owned_bookings(customer, staff, confirmed_booking):
+    booking = confirmed_booking
+    other = get_user_model().objects.create_user("not-owner@example.com")
+
+    for client, booking_id in (
+        (jwt_client(other), booking.pk), (staff, booking.pk), (customer, booking.pk + 1)
+    ):
+        assert cancel(client, booking_id).status_code == 404
+
+    booking.refresh_from_db()
+    assert booking.status == Booking.Status.CONFIRMED
+    assert booking.event.available_seats == 2
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("elapsed_seconds", [0, 1])
+def test_cancellation_rejects_started_event(customer, confirmed_booking, monkeypatch, elapsed_seconds):
+    booking = confirmed_booking
+    now = booking.event.starts_at + timedelta(seconds=elapsed_seconds)
+    monkeypatch.setattr(timezone, "now", lambda: now)
+
+    assert cancel(customer, booking.pk).status_code == 409
+
+    booking.refresh_from_db()
+    assert booking.status == Booking.Status.CONFIRMED
+    assert booking.cancelled_at is None
+    assert booking.event.available_seats == 2
+
+
+@pytest.mark.django_db
+def test_cancellation_rolls_back_status_if_inventory_save_fails(customer, confirmed_booking, monkeypatch):
+    booking = confirmed_booking
+
+    def fail_save(event, **kwargs):
+        booking.refresh_from_db()
+        assert booking.status == Booking.Status.CANCELLED
+        assert event.available_seats == 4
+        raise RuntimeError("inventory write failed")
+
+    monkeypatch.setattr(Event, "save", fail_save)
+    with pytest.raises(RuntimeError, match="inventory write failed"):
+        cancel(customer, booking.pk)
+
+    booking.refresh_from_db()
+    assert booking.status == Booking.Status.CONFIRMED
+    assert booking.cancelled_at is None
+    assert booking.event.available_seats == 2
