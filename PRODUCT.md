@@ -36,3 +36,8 @@ Evently uses plain language grounded in real browsing and booking tasks. Eventbr
 ## Accessibility & Inclusion
 
 Support mobile and desktop browsing, keyboard operation, visible focus, assistive technology, and understandable empty, error, and availability states.
+
+
+## Public entry
+
+The public landing page lives at `/`. Event discovery and live event data remain behind authentication at `/discover`. Sign-in and registration retain the intended destination, including search filters and fragments. The brand experience introduces Evently while discovery, booking, and staff workflows retain their existing behavior.

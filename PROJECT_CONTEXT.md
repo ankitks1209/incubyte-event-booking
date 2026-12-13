@@ -239,3 +239,10 @@ M5 started at the exact M4 checkout `f4e6a77` on the new local `m5-evently-front
 - Remaining limitations include session reset on a full reload, staff listings limited to upcoming events by the current API, and no cross-origin or deployed setup. Search uses UTC dates and displays the venue event time in the visitor's local timezone. The complete original AI session archive remains a submission requirement.
 
 M5 stops at local acceptance. M6 is the next approval gate.
+
+
+## M5.1 routing checkpoint
+
+M5.1 is on `m5-1-evently-brand`, branched from approved M5 commit `bf88905`. RED `aafc88d` reproduced three routing failures. GREEN `e52c897` made `/` public, moved protected discovery to `/discover`, and retained destination paths, query strings, and fragments through authentication. A booking destination passes through both registration and sign-in.
+
+`npm --prefix frontend test` passed 13 tests, including the existing nine. The Vite production build succeeded. `./scripts/test-local -q` passed 142 tests and 10 subtests with the existing settings-reload warning. The public root is a routing scaffold pending the locked landing and authentication reference source. M5.1 visual implementation and acceptance remain open.

@@ -85,7 +85,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open the address Vite prints. Its `/api` proxy defaults to `http://127.0.0.1:8000`. Set `EVENTLY_API_TARGET` when starting Vite to override the backend address. Add upcoming events through a staff account to populate discovery. The staff workspace lists upcoming events through the existing public event-list contract.
+Open the address Vite prints. The public entry is `/`; sign in to browse at `/discover`. A protected link keeps its original destination through sign-in or registration. Its `/api` proxy defaults to `http://127.0.0.1:8000`. Set `EVENTLY_API_TARGET` when starting Vite to override the backend address. Add upcoming events through a staff account to populate discovery. The staff workspace lists upcoming events through the existing public event-list contract.
 
 ### Accounts
 

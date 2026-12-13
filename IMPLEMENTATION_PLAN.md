@@ -58,3 +58,12 @@ All 11 API routes; durable PostgreSQL; required React customer/admin flows; book
 - [x] Bundle and attribute the approved local hero photograph and fonts. Keep event facts sourced from the API.
 - [x] Run frontend RED/GREEN and regression tests, production build, PostgreSQL backend and browser integration. Review 390, 768 and 1440 px, keyboard access, and Impeccable findings.
 - [x] Record actual results, known limitations and Git evidence in README and project context. Stop before M6.
+
+
+## M5.1 — Evently Landing Page and Brand Experience
+
+- [x] Branch from the approved `bf88905` checkpoint and preserve existing history.
+- [x] Verify the public root, protected discovery, and post-authentication destination through RED/GREEN tests.
+- [ ] Implement the locked landing and authentication references, including the five-ticket animation, photography, dark footer, and responsive and reduced-motion behavior.
+- [ ] Compare desktop and mobile renders with the reference, capture screenshots, and complete focused Impeccable and accessibility review.
+- [ ] Verify the final build, update acceptance evidence, and stop before M6.

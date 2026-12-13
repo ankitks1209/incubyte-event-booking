@@ -1,6 +1,6 @@
-# Evently design plan
+# Evently design
 
-Proposed for M5 approval. Scope is the customer homepage. Impeccable mode is **Operate**. Eventbrite informs search prominence and scanability. Evently uses its own editorial composition and typography.
+Approved in M5. This section covers authenticated discovery at `/discover`. Impeccable mode is **Operate**. Eventbrite informs search prominence and scanability. Evently uses its own editorial composition and typography.
 
 ## Hierarchy
 
@@ -33,3 +33,8 @@ Keep listings text-led. Where useful, add small, locally bundled illustrations b
 ## Build acceptance after approval
 
 Check the homepage at 390, 768, and 1440 px with real API responses and a keyboard. Verify search is directly below the header, search and category filters combine correctly, long content wraps, every availability state reads clearly, and loading or missing artwork never blocks browsing. Confirm that the homepage hands off to the approved booking interface and that the administrator workspace is outside the redesign.
+
+
+## M5.1 public landing and authentication
+
+Experience Gallery × Ticket Club is the locked direction for the public root and editorial split-screen authentication. The supplied reference code will govern the exact headline, type, palette, five-ticket artwork, entrance and hover timing, lower editorial photography, and dark footer. The responsive and reduced-motion variations must preserve the approved composition and expose the same actions. Routing is implemented. Visual fidelity review awaits the reference source.
