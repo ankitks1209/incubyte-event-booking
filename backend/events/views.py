@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.generics import (
@@ -103,7 +104,11 @@ class EventAddSeatsView(LockedEventView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         total = event.available_seats + serializer.validated_data["seats"]
-        if total > MAX_EVENT_SEATS:
+        # Confirmed tickets may return to inventory when their bookings are cancelled.
+        reserved = event.bookings.filter(status=Booking.Status.CONFIRMED).aggregate(
+            seats=Sum("ticket_count", default=0)
+        )["seats"]
+        if total + reserved > MAX_EVENT_SEATS:
             return Response(
                 {"seats": ["The resulting inventory exceeds the maximum."]},
                 status=status.HTTP_409_CONFLICT,
