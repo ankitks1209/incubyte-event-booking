@@ -10,9 +10,11 @@ Incubyte requires every assessment-related AI session in its original exported/s
 | --- | --- |
 | [Work](https://chatgpt.com/share/6b1eba9f-1c80-83ec-b6b6-13f3cb1b7547) | Opened signed out. Shows the original managed implementation and the handoff to the local Codex CLI. |
 | [Continue event creation (2)](https://chatgpt.com/s/cx_6b1eba8a9ce881919097d217662b3c42) | Opened signed out. Shows additional Work implementation material and the M3 handoff. |
-| Incubyte Assessment Summary | The supplied share returned “Details could not be loaded.” A replacement public link or original export is pending. |
+| Incubyte Assessment Summary | The supplied share returned “Details could not be loaded,” and the original thread requires sign-in. The supplied browser-print PDF opens, but it contains 46 pages with a footer sequence ending at 46/47. Several assistant responses are blank in the rendered pages. A working public link or complete original export is pending. |
 
 The accessible Work text was checked for credential-bearing URLs, passwords in connection strings, tokens, private keys, email addresses, and local paths. The check found no credential pattern in the visible text. One shared view contains a home-relative checkout path and database console references. The shared views retain attachment placeholders. The original attachment contents could not be checked from these views.
+
+The planning PDF contains local paths and personal device identifiers. It was reviewed locally and remains outside the repository. The assessment requires full original conversations or working public links, so the PDF's missing responses prevent completing the archive.
 
 ## Remaining archive work for M8
 
