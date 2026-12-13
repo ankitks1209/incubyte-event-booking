@@ -1,8 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
+from queue import Queue
+from time import monotonic, sleep
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection, connections, transaction
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
@@ -280,3 +284,158 @@ def test_cancellation_rolls_back_status_if_inventory_save_fails(customer, confir
     assert booking.status == Booking.Status.CONFIRMED
     assert booking.cancelled_at is None
     assert booking.event.available_seats == 2
+
+
+@pytest.mark.django_db
+def test_deletion_requires_all_bookings_to_be_cancelled(customer, staff, confirmed_booking):
+    booking = confirmed_booking
+    event = booking.event
+    url = f"{EVENTS}/{event.pk}"
+
+    assert staff.delete(url).status_code == 409
+    event.refresh_from_db()
+    assert not event.is_deleted
+    assert event.available_seats == 2
+    assert cancel(customer, booking.pk).status_code == 200
+    assert staff.delete(url).status_code == 204
+    event.refresh_from_db()
+    assert event.is_deleted
+    history = customer.get(f"{BOOKINGS}/me")
+    assert history.status_code == 200
+    assert history.data[0]["status"] == "cancelled"
+    assert history.data[0]["event"]["id"] == event.pk
+    assert cancel(customer, booking.pk).status_code == 409
+
+
+def wait_until_blocked(pid):
+    deadline = monotonic() + 5
+    with connection.cursor() as cursor:
+        while monotonic() < deadline:
+            cursor.execute("SELECT pg_blocking_pids(%s)", [pid])
+            if cursor.fetchone()[0]:
+                return
+            sleep(0.01)
+    pytest.fail("The request did not wait on the locked event row.")
+
+
+def queue_event_requests(event, *calls, after_wait=None):
+    def run(call, ready):
+        worker_db = connections["default"]
+        try:
+            with worker_db.cursor() as cursor:
+                cursor.execute("SET statement_timeout = '15s'")
+                cursor.execute("SELECT pg_backend_pid()")
+                ready.put(cursor.fetchone()[0])
+            return call()
+        finally:
+            worker_db.close()
+
+    futures = []
+    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
+        with transaction.atomic():
+            Event.objects.select_for_update().get(pk=event.pk)
+            for call in calls:
+                ready = Queue(maxsize=1)
+                futures.append(pool.submit(run, call, ready))
+                wait_until_blocked(ready.get(timeout=5))
+            if after_wait is not None:
+                after_wait()
+        return [future.result(timeout=16) for future in futures]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_booking_allocates_the_last_seat_once(owner, make_event):
+    event = make_event(available_seats=1)
+    other = get_user_model().objects.create_user("competing-booker@example.com")
+
+    first, second = queue_event_requests(
+        event,
+        lambda: book(jwt_client(owner), event, {"tickets": 1}),
+        lambda: book(jwt_client(other), event, {"tickets": 1}),
+    )
+
+    assert [first.status_code, second.status_code] == [201, 409]
+    event.refresh_from_db()
+    assert event.available_seats == 0
+    assert list(Booking.objects.values_list("user_id", flat=True)) == [owner.pk]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_cancellation_restores_once_and_locks_event_first(owner, confirmed_booking):
+    booking = confirmed_booking
+
+    def assert_booking_is_still_unlocked():
+        Booking.objects.select_for_update(nowait=True).get(pk=booking.pk)
+
+    first, second = queue_event_requests(
+        booking.event,
+        lambda: cancel(jwt_client(owner), booking.pk),
+        lambda: cancel(jwt_client(owner), booking.pk),
+        after_wait=assert_booking_is_still_unlocked,
+    )
+
+    assert [first.status_code, second.status_code] == [200, 409]
+    booking.refresh_from_db()
+    assert booking.status == Booking.Status.CANCELLED
+    assert booking.event.available_seats == 4
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("book_first", [True, False])
+def test_concurrent_deletion_and_booking_serialize(owner, staff, make_event, book_first):
+    event = make_event(available_seats=1)
+
+    def book_one():
+        return book(jwt_client(owner), event, {"tickets": 1})
+
+    def delete_event():
+        return staff.delete(f"{EVENTS}/{event.pk}")
+
+    if book_first:
+        responses = queue_event_requests(event, book_one, delete_event)
+        assert [response.status_code for response in responses] == [201, 409]
+    else:
+        responses = queue_event_requests(event, delete_event, book_one)
+        assert [response.status_code for response in responses] == [204, 404]
+
+    event.refresh_from_db()
+    assert event.is_deleted is not book_first
+    assert event.available_seats == (0 if book_first else 1)
+    assert Booking.objects.filter(event=event).count() == int(book_first)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_inventory_increment_and_booking_preserve_both(owner, staff, make_event):
+    event = make_event(available_seats=0)
+    responses = queue_event_requests(
+        event,
+        lambda: staff.post(f"{EVENTS}/{event.pk}/add-seats", {"seats": 3}, format="json"),
+        lambda: book(jwt_client(owner), event, {"tickets": 2}),
+    )
+
+    assert [response.status_code for response in responses] == [200, 201]
+    event.refresh_from_db()
+    assert event.available_seats == 1
+    assert Booking.objects.get(event=event).ticket_count == 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_booking_checks_start_time_again_after_lock_wait(owner, make_event, monkeypatch):
+    now = timezone.now()
+    event = make_event(starts_at=now + timedelta(seconds=1))
+    clock = [now]
+    monkeypatch.setattr(timezone, "now", lambda: clock[0])
+
+    def advance_to_start():
+        clock[0] = event.starts_at
+
+    [response] = queue_event_requests(
+        event,
+        lambda: book(jwt_client(owner), event, {"tickets": 1}),
+        after_wait=advance_to_start,
+    )
+
+    assert response.status_code == 409
+    event.refresh_from_db()
+    assert event.available_seats == 4
+    assert not Booking.objects.exists()
