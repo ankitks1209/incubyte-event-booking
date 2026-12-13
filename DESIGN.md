@@ -41,4 +41,9 @@ The public root implements the supplied `evently-reference/index.html`, `style.c
 
 The ticket entrance runs for 850 ms with 120, 200, 280, 360, and 440 ms delays. Hover lifts and scales the selected ticket over 450 ms with the original easing and transforms. The entrance releases the transform when it finishes so hover can take over. Reduced motion preserves the resting fan and disables entrance and hover movement.
 
-Login and registration use an ivory form panel and the same concert photo on the right. On phones, the decorative image is omitted. Password visibility can be toggled without submitting or changing the entered value. [Asset credits](frontend/ASSETS.md)
+Login and registration share an ivory form panel, branding that links home, the same validation and submission logic, and a password visibility button inside the input boundary. Both brand panels stack below the form on phones.
+
+- **Login.** “Welcome back.” sits opposite a forest-green `#344B3E` panel. The original CULTURE ticket sits behind at −14° and the original LIVE ticket in front at +12°. “See you out there.” appears in warm ivory underneath.
+- **Registration.** “Make your next plan.” and a short description introduce the form. The burnt-orange `#9E381D` panel uses the small EVENTLY. mark and Baskervville arranged vertically as “Good / things / happen / live.” The copy uses ivory `#F8F1E7`, with “happen” in italic ochre `#D8AC72`. A dashed line and decorative barcode finish the panel.
+
+The landing still uses the original photography. Its ticket artwork, text category row, and photo sections now use semantic category links with keyboard focus. All shortcuts route to `/discover?category=…` and retain that destination through authentication. CULTURE maps to Culture, SPORT to Sports, LIVE to Music, TECH to Technology, and COMEDY to Comedy. The Listen, Play, and Discover photo links use Music, Sports, and Culture. [Asset credits](frontend/ASSETS.md)

@@ -256,3 +256,11 @@ M5.1 is on `m5-1-evently-brand`, branched from approved M5 commit `bf88905`. RED
 - The final frontend suite passed 16 tests, the production build succeeded, and the backend passed 142 tests plus 10 subtests with its existing settings-reload warning. The M5 checkpoint remains a Git ancestor. The [README](README.md) links the captured desktop and mobile screenshots.
 
 M5.1 is complete locally. M6 has not started.
+
+
+### Final M5.1 visual and usability refinement
+
+- Checkpoint `ddb7969` remains a direct ancestor. RED `325bc7e` reproduced three failures for absent shortcut links and category redirects. GREEN `a763091` added the ticket, text, and photo links and replaced the auth photographs with the approved green ticket and rust typography panels. Shared auth and backend behavior are preserved.
+- The API uses case-insensitive exact matching for `category`. A read-only query found no active category values in local development. The live browser run seeded Culture, Sports, Music, Technology, and Comedy into disposable PostgreSQL and verified the corresponding filters. It also verified category preservation through registration, sign-in, and keyboard navigation, and reran the customer and staff workflows.
+- The production build succeeded. The frontend passed 19 tests and the backend passed 142 tests plus 10 subtests with its existing settings warning. Impeccable reported no findings. Chrome rendered the landing and both account screens at 390, 768, and 1440 px. Axe reported no violations across the nine tested views after the ticket links adopted names derived from their SVG labels. Chrome verified touch navigation, reduced motion, exact SVG geometry, and the existing entrance and hover timing.
+- The refreshed screenshots are linked from the README. No backend, migration, dependency, or landing-image files changed. M6 awaits approval.

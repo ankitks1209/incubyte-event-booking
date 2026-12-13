@@ -143,7 +143,7 @@ Invalid input returns `400` with field errors. Missing or deleted events and mis
 
 ### M5.1 landing and account screens
 
-The public root introduces Evently without fetching protected event data. Sign-in and registration lead to the original protected destination, or to `/discover` when opened directly. The five-ticket fan uses the supplied SVG artwork and CSS motion with a reduced-motion alternative. [Photography and artwork credits](frontend/ASSETS.md)
+The public root introduces Evently without fetching protected event data. Sign-in and registration lead to the original protected destination, or to `/discover` when opened directly. The five-ticket fan uses the supplied SVG artwork and CSS motion with a reduced-motion alternative. Its tickets, category labels, and editorial photographs link to filtered discovery. The category survives sign-in and registration. Login reuses the CULTURE and LIVE artwork on forest green, and registration uses a burnt-orange typography panel. [Photography and artwork credits](frontend/ASSETS.md)
 
 | Screen | Mobile | Desktop |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ The public root introduces Evently without fetching protected event data. Sign-i
 | Sign in | [390 px](docs/screenshots/m51-login-390.jpg) | [1440 px](docs/screenshots/m51-login-1440.jpg) |
 | Registration | [390 px](docs/screenshots/m51-register-390.jpg) | [1440 px](docs/screenshots/m51-register-1440.jpg) |
 
-Chrome also reviewed the [768 px landing](docs/screenshots/m51-landing-768.jpg), verified SVG geometry and reduced motion, and reran the end-to-end M5 workflow. The M5.1 frontend suite passed 16 tests and the Vite production build. Axe reported no violations across nine tested landing and account views.
+Chrome also reviewed the [768 px landing](docs/screenshots/m51-landing-768.jpg), verified SVG geometry and reduced motion, and reran the end-to-end M5 workflow. The final M5.1 frontend suite passed 19 tests and the Vite production build. Axe reported no violations across nine tested landing and account views.
 
 ## Backend test report
 
