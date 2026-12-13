@@ -39,6 +39,7 @@ export function LandingHeader() {
     <Link to="/" className="brand-wordmark">Evently<span>.</span></Link>
     <nav aria-label="Primary">
       <Link to="/discover">Discover</Link>
+      <Link className="organizer-entry" to="/organizer/sign-in">Organize an event</Link>
       <Link to="/login">Sign in</Link>
       <Link className="brand-cta" to="/register">Get started <span aria-hidden="true">↗</span></Link>
     </nav>

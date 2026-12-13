@@ -8,14 +8,14 @@ import { Landing, LandingFooter, LandingHeader } from './Landing'
 import { SessionProvider, useSession } from './session'
 import { ErrorNotice } from './shared'
 
-function AccountForm({ register = false }) {
+function AccountForm({ register = false, organizer = false }) {
   const { api, signIn, expired, user } = useSession()
   const navigate = useNavigate()
   const location = useLocation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [showPassword, setShowPassword] = useState(false)
-  const next = location.state?.from || '/discover'
+  const next = location.state?.from || (organizer ? '/admin' : '/discover')
 
   if (user) return <Navigate to={next} replace />
 
@@ -44,7 +44,8 @@ function AccountForm({ register = false }) {
     <div className="auth-panel">
       <Link className="brand-wordmark" to="/" aria-label="Evently home">Evently<span>.</span></Link>
       <div className="auth-content">
-        <h1 id="auth-heading">{register ? 'Make your next plan.' : 'Welcome back.'}</h1>
+        <h1 id="auth-heading">{organizer ? 'Organizer sign-in' : register ? 'Make your next plan.' : 'Welcome back.'}</h1>
+        {organizer && <p className="auth-description">Use your staff account to create events and manage ticket availability.</p>}
         {register && <p className="auth-description">Create an Evently account to explore events and book tickets.</p>}
         {!register && location.state?.registered && <p role="status">Account created. Sign in to continue.</p>}
         {!register && expired && <p role="status">Your session expired. Sign in to continue.</p>}
@@ -65,9 +66,11 @@ function AccountForm({ register = false }) {
           <ErrorNotice error={error} />
           <button className="button primary" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>
         </form>
-        <Link className="text-button" to={register ? '/login' : '/register'} state={{ from: next }}>
-          {register ? 'Already registered? Sign in' : 'Create an account'}
-        </Link>
+        {organizer
+          ? <Link className="text-button" to="/login">Customer sign-in</Link>
+          : <Link className="text-button" to={register ? '/login' : '/register'} state={{ from: next }}>
+            {register ? 'Already registered? Sign in' : 'Create an account'}
+          </Link>}
       </div>
     </div>
     <AuthBrandPanel register={register} />
@@ -77,9 +80,10 @@ function AccountForm({ register = false }) {
 function RequireAccount({ children, staff = false }) {
   const { user } = useSession()
   const { pathname, search, hash } = useLocation()
-  if (!user) return <Navigate to="/login" replace state={{ from: pathname + search + hash }} />
+  if (!user) return <Navigate to={staff ? "/organizer/sign-in" : "/login"} replace state={{ from: pathname + search + hash }} />
   if (staff && !user.is_staff) return <section className="wrap page">
     <h1>Staff access required</h1>
+    <p>Sign out and use a staff account to manage events.</p>
     <Link className="text-button" to="/discover">Browse events</Link>
   </section>
   return children
@@ -89,7 +93,7 @@ function Shell() {
   const { user, signOut } = useSession()
   const { pathname } = useLocation()
   const isLanding = pathname === '/'
-  const isAuth = pathname === '/login' || pathname === '/register'
+  const isAuth = ['/login', '/register', '/organizer/sign-in'].includes(pathname)
   const main = useRef(null)
   useEffect(() => { main.current?.focus() }, [pathname])
   return <>
@@ -108,6 +112,7 @@ function Shell() {
     <main id="main" ref={main} tabIndex={-1}>
       <Routes>
         <Route path="/login" element={<AccountForm key="login" />} />
+        <Route path="/organizer/sign-in" element={<AccountForm key="organizer" organizer />} />
         <Route path="/register" element={<AccountForm key="register" register />} />
         <Route path="/" element={<Landing />} />
         <Route path="/discover" element={<RequireAccount><Home /></RequireAccount>} />

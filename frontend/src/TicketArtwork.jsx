@@ -65,3 +65,13 @@ export function TicketArtwork({ name }) {
     <TicketBarcode fill={fill} y={151} />
   </svg>
 }
+
+export function CategoryArtwork({ category }) {
+  const ticket = tickets.find((entry) => entry.category.toLowerCase() === category.toLowerCase())
+  if (!ticket) return null
+  return <svg className="category-artwork" viewBox="0 0 240 108" aria-hidden="true" focusable="false">
+    <rect width="240" height="108" fill={ticket.background} />
+    <path d="M20 14 H220 M20 94 H220" stroke={ticket.fill} strokeOpacity=".32" strokeDasharray="3 4" />
+    <g transform="translate(80 -13)"><Artwork name={ticket.name} fill={ticket.fill} /></g>
+  </svg>
+}

@@ -1,0 +1,32 @@
+.results > h1 { margin-bottom: .7rem; }
+.category-artwork { display: block; width: 100%; height: auto; }
+.listing .category-artwork { margin-bottom: .8rem; }
+.listing-unavailable { display: inline-flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+.product-empty { display: grid; justify-items: start; gap: .85rem; padding: clamp(1.25rem, 4vw, 2.5rem); background: #efe1d0; }
+.product-empty p, .organizer-workspace .section-heading p { color: var(--muted); }
+
+.event-journey { max-width: 70rem; }
+.event-journey > .button { margin-top: 1.1rem; }
+.event-journey-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(1rem, 4vw, 2.5rem); align-items: start; }
+.event-facts dl { display: grid; gap: .8rem; margin-top: 1rem; }
+.event-facts dt, .ticket-stub dt { color: var(--muted); }
+.event-facts dd { font-weight: 650; overflow-wrap: anywhere; }
+.ticket-selection { display: grid; gap: .85rem; background: #efe1d0; padding: clamp(1rem, 3vw, 1.5rem); }
+.ticket-selection input { max-width: 8rem; }
+.booking-history .product-empty { margin-top: 1rem; }
+.history-records { display: grid; gap: 1rem; }
+.booking-ticket { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; border: 1px solid var(--line); background: var(--paper); }
+.ticket-main { min-width: 0; display: grid; gap: .55rem; justify-items: start; padding: clamp(1rem, 3vw, 1.5rem); }
+.ticket-main > p:not(.event-date) { color: var(--muted); }
+.ticket-main h2 { overflow-wrap: anywhere; }
+.ticket-stub { padding: clamp(1rem, 3vw, 1.5rem); border-inline-start: 1px dashed var(--control); background: #efe1d0; display: grid; gap: .55rem; align-content: center; }
+.ticket-stub dd { font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.organizer-workspace .section-heading { margin-top: 0; }
+.organizer-workspace .section-heading p { margin-top: .4rem; }
+.organizer-workspace .admin-record { padding-block: 1.15rem; }
+
+@media (max-width: 600px) {
+  .event-journey-grid, .booking-ticket { grid-template-columns: minmax(0, 1fr); }
+  .ticket-stub { grid-template-columns: repeat(3, minmax(0, 1fr)); border-inline-start: 0; border-block-start: 1px dashed var(--control); }
+  .landing-header { flex-wrap: wrap; gap: .25rem .8rem; }
+}

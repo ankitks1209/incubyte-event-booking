@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSession } from './session'
 import { ErrorNotice, eventDate, eventTime, money, useResource } from './shared'
 
@@ -72,10 +73,13 @@ export function Admin() {
     }
   }
 
-  return <section className="wrap page">
+  return <section className="wrap page organizer-workspace">
     <div className="section-heading">
-      <h1>Manage events</h1>
-      <button className="button primary" disabled={busy} onClick={() => open('create')}>Create event</button>
+      <div><h1>Manage events</h1><p>Create upcoming events and manage ticket availability.</p></div>
+      <div className="actions">
+        <Link className="text-button" to="/discover">Customer view</Link>
+        <button className="button primary" disabled={busy} onClick={() => open('create')}>Create event</button>
+      </div>
     </div>
     {notice && <p className="notice" role="status">{notice}</p>}
     {editor && <section ref={panel} className="editor" aria-label="Event editor" tabIndex={-1}>
@@ -114,7 +118,10 @@ export function Admin() {
           <div>
             <h3>{item.name}</h3>
             <p>{eventDate(item.starts_at)} · {eventTime(item.starts_at)} · {item.venue}</p>
-            <p>{money(item.ticket_price)} · <span>{item.available_seats} seats available</span></p>
+            <p>{item.category} · {item.event_code}</p>
+            <p>{money(item.ticket_price)} per ticket · <span>{item.available_seats} seats available</span>
+              {item.available_seats === 0 && <strong> · Sold out</strong>}
+            </p>
           </div>
           <div className="actions">
             <button className="button" disabled={busy} onClick={() => open('edit', item)}>Edit</button>
