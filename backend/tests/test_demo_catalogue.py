@@ -28,8 +28,17 @@ def test_demo_catalogue_is_balanced_repeatable_and_preserves_records():
     assert first == 15
     events = Event.objects.order_by("starts_at")
     assert events.count() == 15
-    assert {event.category for event in events} == {"Culture", "Sports", "Music", "Technology", "Comedy"}
-    assert all(events.filter(category=category).count() == 3 for category in {event.category for event in events})
+    assert {event.category for event in events} == {
+        "Culture",
+        "Sports",
+        "Music",
+        "Technology",
+        "Comedy",
+    }
+    assert all(
+        events.filter(category=category).count() == 3
+        for category in {event.category for event in events}
+    )
     assert all(event.starts_at > timezone.now() for event in events)
     assert events.filter(available_seats=0).exists()
     assert events.filter(available_seats__range=(1, 3)).exists()
