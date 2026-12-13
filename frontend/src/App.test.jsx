@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App'
 
@@ -23,7 +23,12 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 function RouteProbe() {
   const { pathname, search, hash } = useLocation()
-  return <output hidden data-testid="route">{pathname + search + hash}</output>
+  const navigate = useNavigate()
+  return <>
+    <output hidden data-testid="route">{pathname + search + hash}</output>
+    <button onClick={() => navigate(-1)}>Browser back</button>
+    <button onClick={() => navigate('/admin?mode=create')}>Open organizer URL</button>
+  </>
 }
 
 function start({ staff = false, records = [event], failBooking = false, path = '/discover', initialBookings = [] } = {}) {
@@ -144,26 +149,27 @@ it('asks the customer to check history after an ambiguous booking response', asy
 it('gives staff create, edit, inventory and delete controls', async () => {
   const { user, fetcher } = start({ staff: true })
   await login(user)
-  await user.click(screen.getByRole('link', { name: 'Admin' }))
-  const record = await screen.findByRole('article', { name: event.name })
-  await user.click(within(record).getByRole('button', { name: 'Edit' }))
+  await user.click(screen.getByRole('link', { name: 'Switch to Organizer' }))
+  const table = await screen.findByRole('table', { name: 'Upcoming events' })
+  const record = within(table).getByRole('row', { name: event.name })
+  await user.click(within(record).getByRole('button', { name: `Edit ${event.name}` }))
   await user.clear(screen.getByLabelText('Name'))
   await user.type(screen.getByLabelText('Name'), 'Evening Quartet')
   await user.click(screen.getByRole('button', { name: 'Save event' }))
-  const edited = await screen.findByRole('article', { name: 'Evening Quartet' })
-  await user.click(within(edited).getByRole('button', { name: 'Add seats' }))
+  const edited = await screen.findByRole('row', { name: 'Evening Quartet' })
+  await user.click(within(edited).getByRole('button', { name: 'Add seats to Evening Quartet' }))
   await user.type(screen.getByLabelText('Seats to add'), '3')
   await user.click(screen.getByRole('button', { name: 'Save seats' }))
   await screen.findByText('8 seats available')
-  await user.click(screen.getByRole('button', { name: 'Create event' }))
+  await user.click(screen.getByRole('link', { name: 'Create event' }))
   for (const [label, value] of Object.entries({
     'Event code': 'NEW', Name: 'New Show', Venue: 'Studio', Category: 'Talks',
     'Start time': '2099-07-20T19:00', 'Ticket price': '30', 'Available seats': '6',
   })) await user.type(screen.getByLabelText(label), value)
   await user.click(screen.getByRole('button', { name: 'Save event' }))
-  await screen.findByRole('article', { name: 'New Show' })
-  const updated = await screen.findByRole('article', { name: 'Evening Quartet' })
-  await user.click(within(updated).getByRole('button', { name: 'Delete' }))
+  await screen.findByRole('row', { name: 'New Show' })
+  const updated = await screen.findByRole('row', { name: 'Evening Quartet' })
+  await user.click(within(updated).getByRole('button', { name: 'Delete Evening Quartet' }))
   await user.click(screen.getByRole('button', { name: 'Confirm deletion' }))
   await screen.findByText('Event deleted.')
   expect(fetcher.mock.calls.some(([url, options]) => url === '/api/events/1' && options.method === 'DELETE')).toBe(true)
@@ -336,7 +342,7 @@ it.each([true, false])('uses organizer sign-in and preserves role authorization 
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
   if (staff) {
     await screen.findByRole('heading', { name: 'Manage events' })
-    expect(screen.getByRole('link', { name: 'Customer view' }).getAttribute('href')).toBe('/discover')
+    expect(screen.getByRole('link', { name: 'Switch to customer view' }).getAttribute('href')).toBe('/discover')
   } else {
     expect((await screen.findByRole('alert')).textContent).toMatch(/staff account/i)
     expect(screen.queryByRole('button', { name: 'Create event' })).toBeNull()
@@ -345,6 +351,51 @@ it.each([true, false])('uses organizer sign-in and preserves role authorization 
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     await screen.findByRole('heading', { name: 'Upcoming events' })
   }
+})
+
+it('keeps organizer and customer navigation separate through switching and browser history', async () => {
+  const { user } = start({ staff: true, path: '/organizer/sign-in' })
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  const workspace = await screen.findByRole('navigation', { name: 'Organizer' })
+  expect(screen.getByTestId('route').textContent).toBe('/admin')
+  expect(within(workspace).getByRole('link', { name: 'Manage events' }).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByRole('link', { name: 'My Bookings' })).toBeNull()
+  await user.click(screen.getByRole('link', { name: 'Switch to customer view' }))
+  const customer = screen.getByRole('navigation', { name: 'Primary' })
+  expect(within(customer).getAllByRole('link').map((link) => link.textContent)).toEqual(['Events', 'My Bookings'])
+  expect(screen.queryByRole('navigation', { name: 'Organizer' })).toBeNull()
+  await user.click(screen.getByRole('link', { name: 'Switch to Organizer' }))
+  await screen.findByRole('heading', { name: 'Manage events' })
+  await user.click(screen.getByRole('button', { name: 'Browser back' }))
+  expect(screen.getByRole('navigation', { name: 'Primary' })).toBeDefined()
+  expect(screen.queryByRole('navigation', { name: 'Organizer' })).toBeNull()
+})
+
+it('restores a direct create URL after staff sign-in and allows catalog navigation', async () => {
+  const { user } = start({ staff: true, path: '/admin?mode=create' })
+  await screen.findByRole('heading', { name: 'Welcome back.' })
+  expect(screen.getByRole('radio', { name: 'Event Organizer' }).checked).toBe(true)
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('heading', { name: 'Create an event' })
+  expect(screen.getByTestId('route').textContent).toBe('/admin?mode=create')
+  await user.click(screen.getByRole('link', { name: 'Manage events' }))
+  await screen.findByRole('table', { name: 'Upcoming events' })
+  await user.click(screen.getByRole('button', { name: 'Browser back' }))
+  await screen.findByRole('heading', { name: 'Create an event' })
+})
+
+it('blocks a customer opening the organizer URL without loading any organizer controls', async () => {
+  const { user, fetcher } = start()
+  await login(user)
+  expect(screen.queryByRole('link', { name: 'Switch to Organizer' })).toBeNull()
+  fetcher.mockClear()
+  await user.click(screen.getByRole('button', { name: 'Open organizer URL' }))
+  await screen.findByRole('heading', { name: 'Organizer access required' })
+  expect(screen.queryByRole('navigation')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Save event' })).toBeNull()
+  expect(fetcher).not.toHaveBeenCalled()
 })
 
 it('offers exactly Customer and Event Organizer, with Customer selected by default', () => {
