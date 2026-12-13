@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App'
 
@@ -21,7 +21,12 @@ const json = (body, status = 200) => ({
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-function start({ staff = false, records = [event], failBooking = false } = {}) {
+function RouteProbe() {
+  const { pathname, search, hash } = useLocation()
+  return <output hidden data-testid="route">{pathname + search + hash}</output>
+}
+
+function start({ staff = false, records = [event], failBooking = false, path = '/discover' } = {}) {
   let bookings = []
   let events = records
   const fetcher = vi.fn(async (url, { method, body }) => {
@@ -60,7 +65,7 @@ function start({ staff = false, records = [event], failBooking = false } = {}) {
     throw new Error(`Unexpected ${method} ${url}`)
   })
   vi.stubGlobal('fetch', fetcher)
-  render(<MemoryRouter><App /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={[path]}><App /><RouteProbe /></MemoryRouter>)
   return { user: userEvent.setup(), fetcher }
 }
 
@@ -157,4 +162,44 @@ it('gives staff create, edit, inventory and delete controls', async () => {
   await user.click(screen.getByRole('button', { name: 'Confirm deletion' }))
   await screen.findByText('Event deleted.')
   expect(fetcher.mock.calls.some(([url, options]) => url === '/api/events/1' && options.method === 'DELETE')).toBe(true)
+})
+
+
+it('serves the landing page to signed-out visitors without requesting private event data', async () => {
+  const { fetcher } = start({ path: '/' })
+  await screen.findByRole('heading', { level: 1 })
+  expect(screen.getByTestId('route').textContent).toBe('/')
+  expect(screen.queryByLabelText('Password')).toBeNull()
+  expect(fetcher).not.toHaveBeenCalled()
+})
+
+it('restores the protected destination, query and fragment after login', async () => {
+  const path = '/discover?name=Quartet#results'
+  const { user, fetcher } = start({ path })
+  await screen.findByRole('heading', { name: 'Sign in' })
+  expect(fetcher).not.toHaveBeenCalled()
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('heading', { name: 'Search results' })
+  expect(screen.getByTestId('route').textContent).toBe(path)
+  expect(screen.getByLabelText('Event name').value).toBe('Quartet')
+})
+
+it('retains a booking destination through registration and sign-in', async () => {
+  const path = '/events/1/book'
+  const { user } = start({ path })
+  await user.click(screen.getByRole('link', { name: 'Create an account' }))
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  await screen.findByText('Account created. Sign in to continue.')
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByLabelText('Tickets')
+  expect(screen.getByTestId('route').textContent).toBe(path)
+})
+
+it('takes users who sign in directly to authenticated discovery', async () => {
+  const { user } = start({ path: '/login' })
+  await login(user)
+  expect(screen.getByTestId('route').textContent).toBe('/discover')
 })
