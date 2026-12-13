@@ -29,7 +29,7 @@ def test_identity_returns_current_database_role(is_staff, is_superuser):
     response = APIClient().get("/api/auth/me", HTTP_AUTHORIZATION=f"Bearer {token}")
 
     assert response.status_code == 200
-    assert response.json() == {"email": user.email, "is_staff": is_staff, "is_superuser": is_superuser}
+    assert response.json() == {"email": user.email, "is_staff": is_staff}
 
 
 @pytest.mark.django_db
