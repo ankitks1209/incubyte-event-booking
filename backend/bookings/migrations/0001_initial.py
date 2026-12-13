@@ -6,29 +6,80 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
-        ('events', '0001_initial'),
+        ("events", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Booking',
+            name="Booking",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('ticket_count', models.PositiveIntegerField()),
-                ('total_price', models.DecimalField(decimal_places=2, max_digits=22)),
-                ('booked_at', models.DateTimeField(auto_now_add=True)),
-                ('status', models.CharField(choices=[('confirmed', 'Confirmed'), ('cancelled', 'Cancelled')], default='confirmed', max_length=9)),
-                ('cancelled_at', models.DateTimeField(blank=True, null=True)),
-                ('event', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='bookings', to='events.event')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("ticket_count", models.PositiveIntegerField()),
+                ("total_price", models.DecimalField(decimal_places=2, max_digits=22)),
+                ("booked_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("confirmed", "Confirmed"),
+                            ("cancelled", "Cancelled"),
+                        ],
+                        default="confirmed",
+                        max_length=9,
+                    ),
+                ),
+                ("cancelled_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "event",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="bookings",
+                        to="events.event",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'constraints': [models.CheckConstraint(condition=models.Q(('ticket_count__gt', 0)), name='bookings_ticket_count_positive'), models.CheckConstraint(condition=models.Q(('total_price__gte', 0)), name='bookings_total_price_nonnegative'), models.CheckConstraint(condition=models.Q(models.Q(('cancelled_at__isnull', True), ('status', 'confirmed')), models.Q(('cancelled_at__isnull', False), ('status', 'cancelled')), _connector='OR'), name='bookings_status_matches_cancellation')],
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(("ticket_count__gt", 0)),
+                        name="bookings_ticket_count_positive",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("total_price__gte", 0)),
+                        name="bookings_total_price_nonnegative",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(
+                                ("cancelled_at__isnull", True), ("status", "confirmed")
+                            ),
+                            models.Q(
+                                ("cancelled_at__isnull", False), ("status", "cancelled")
+                            ),
+                            _connector="OR",
+                        ),
+                        name="bookings_status_matches_cancellation",
+                    ),
+                ],
             },
         ),
     ]

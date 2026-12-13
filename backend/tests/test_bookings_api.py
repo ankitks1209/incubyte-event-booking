@@ -1,8 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
+from json import dumps, load
 from queue import Queue
 from time import monotonic, sleep
+from urllib.request import Request, urlopen
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -499,3 +501,51 @@ def test_inventory_capacity_reserves_room_for_cancellations(
     assert cancel(customer, booked.data["id"]).status_code == 200
     event.refresh_from_db()
     assert event.available_seats == maximum
+
+
+@pytest.mark.django_db(transaction=True)
+def test_booking_workflow_over_live_http(request, settings, make_event):
+    settings.STATIC_URL = "/static/"
+    settings.ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
+    live_server = request.getfixturevalue("live_server")
+    event = make_event()
+    credentials = {
+        "email": "web-customer@example.com",
+        "password": "RunTest-Flow-2027!",
+    }
+
+    def send(method, path, payload=None, token=None):
+        headers = {"Accept": "application/json"}
+        body = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            body = dumps(payload).encode()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        request = Request(
+            live_server.url + path, data=body, headers=headers, method=method
+        )
+        with urlopen(request, timeout=5) as response:
+            return response.status, load(response)
+
+    assert send("POST", "/api/auth/register", credentials)[0] == 201
+    status, tokens = send("POST", "/api/auth/login", credentials)
+    assert status == 200
+    access = tokens["access"]
+    assert tokens["refresh"]
+    status, events = send("GET", EVENTS, token=access)
+    assert status == 200
+    assert [row["id"] for row in events] == [event.pk]
+
+    status, booked = send("POST", f"{EVENTS}/{event.pk}/book", {"tickets": 2}, access)
+    assert status == 201
+    assert booked["total_price"] == "20.50"
+    assert booked["status"] == "confirmed"
+    assert send("GET", f"{BOOKINGS}/me", token=access) == (200, [booked])
+
+    status, cancelled = send("POST", f"{BOOKINGS}/{booked['id']}/cancel", token=access)
+    assert status == 200
+    assert cancelled["status"] == "cancelled"
+    assert send("GET", f"{BOOKINGS}/me", token=access) == (200, [cancelled])
+    event.refresh_from_db()
+    assert event.available_seats == 4
