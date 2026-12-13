@@ -107,6 +107,8 @@ Registration rejects invalid fields and duplicate emails with `400`. Login retur
 
 Sign-in offers Customer and Event Organizer. Customer is the default and opens `/discover` or restores the original protected destination. **Organize an event** preselects Event Organizer. The sign-in form checks the staff flag returned by Django before opening `/admin`, and Django enforces staff access on event mutations. Public registration creates a customer account.
 
+On `/admin`, **Manage events** shows the upcoming catalogue and **Create event** opens the editor. Staff can use **Switch to customer view** and return via **Switch to Organizer** in the customer account controls. Direct organizer links require staff sign-in and keep the requested organizer view.
+
 After the local development migrations, run `createadmin` from the repository root to provision an organizer. Substitute your operator’s email address and set a private password at the hidden prompts.
 
 ```sh
@@ -206,6 +208,10 @@ Django’s deploy check against local settings flagged debug mode, HTTPS redirec
 - `actionlint` passed. A clean macOS checkout reran the backend workflow commands with an equivalent PostgreSQL socket and role, plus `npm ci`, frontend tests and the build. All 17 pinned Python wheels resolved for Linux x64, and the npm lockfile installed for Linux x64/glibc with lifecycle scripts disabled on macOS. Native Linux execution and the first hosted Actions run remain unverified.
 - In disposable local development, the documented seed created 15 events and an identical rerun skipped all 15. The interactive `createadmin` command accepted a private password, and the resulting staff account authenticated successfully.
 
+### Organizer workspace verification
+
+The workspace correction at `7dc1277` passed 32 frontend tests, the production build, and 146 backend tests plus 10 subtests. Chrome exercised both workspaces, browser history, role denial, and all event management actions against Django and isolated PostgreSQL. Axe reported zero violations across 30 tested states at 390, 768 and 1440 px. The focused Impeccable source scan reported zero findings, and the rendered review confirmed that row actions remain visible on phones. [Desktop workspace](docs/screenshots/organizer-workspace-1440.jpg) · [Mobile workspace](docs/screenshots/organizer-workspace-390.jpg)
+
 ### Earlier backend evidence
 
 - The M5 regression, `./scripts/test-local -q`, passed 142 tests and 10 subtests on isolated PostgreSQL with one existing settings-reload warning.
@@ -232,3 +238,5 @@ During M5.2, Codex helped implement and test the guarded demo catalogue, custome
 During M6, Codex reran the suites, built the app from a clean checkout, and audited coverage and Git history. Separating coverage for business modules from configuration and tooling made the remaining test gaps easier to see.
 
 During M7, Codex implemented and tested the unified sign-in and configured the workflow around the existing database isolation guard. Local workflow verification and Linux dependency resolution were recorded separately from a hosted CI run.
+
+For the organizer correction, Codex added routing regression tests, separated the layout, and verified the rendered workspace with Impeccable and Chrome.
