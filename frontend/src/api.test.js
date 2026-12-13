@@ -41,11 +41,11 @@ describe('in-memory session', () => {
     const fetcher = vi.fn(async (url) => url === '/api/auth/refresh' ? refresh : rejected())
     const client = createClient({ fetcher })
     client.start({ access: 'access', refresh: 'refresh' })
-    const request = client.request('/api/events')
+    const result = expect(client.request('/api/events')).rejects.toMatchObject({ status: 401 })
     await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
     client.end()
     complete(response({ access: 'fresh' }))
-    await expect(request).rejects.toMatchObject({ status: 401 })
+    await result
     expect(fetcher).toHaveBeenCalledTimes(2)
   })
 })

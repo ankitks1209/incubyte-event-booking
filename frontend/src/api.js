@@ -24,12 +24,55 @@ async function send(fetcher, path, { method = 'GET', body, token, signal } = {})
   return payload
 }
 
-export function createClient({ fetcher = globalThis.fetch } = {}) {
-  let tokens = null
+export function createClient({ fetcher = globalThis.fetch, onExpired = () => {} } = {}) {
+  let session = null
+
+  function expire(current) {
+    if (session === current) {
+      session = null
+      onExpired()
+    }
+  }
+
+  async function refresh(current) {
+    if (!current.refreshing) {
+      current.refreshing = send(fetcher, '/api/auth/refresh', {
+        method: 'POST',
+        body: { refresh: current.refresh },
+      }).then(({ access }) => {
+        current.access = access
+      }).catch((error) => {
+        if (error.status === 400 || error.status === 401) expire(current)
+        throw error
+      }).finally(() => {
+        current.refreshing = null
+      })
+    }
+    await current.refreshing
+  }
+
   return {
     publicRequest: (path, options) => send(fetcher, path, options),
-    start: (next) => { tokens = { ...next } },
-    end: () => { tokens = null },
-    request: (path, options) => send(fetcher, path, { ...options, token: tokens?.access }),
+    start: (tokens) => { session = { ...tokens } },
+    end: () => { session = null },
+    async request(path, options = {}) {
+      const current = session
+      const token = current?.access
+      try {
+        return await send(fetcher, path, { ...options, token })
+      } catch (error) {
+        // JWT middleware rejects a 401 before the view can mutate anything.
+        if (error.status !== 401 || !current || session !== current) throw error
+        if (token === current.access) await refresh(current)
+        if (session !== current) throw error
+        options.signal?.throwIfAborted()
+        try {
+          return await send(fetcher, path, { ...options, token: current.access })
+        } catch (retryError) {
+          if (retryError.status === 401) expire(current)
+          throw retryError
+        }
+      }
+    },
   }
 }
