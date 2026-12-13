@@ -3,7 +3,7 @@
 .listing .category-artwork { margin-bottom: .8rem; }
 .listing-unavailable { display: inline-flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
 .product-empty { display: grid; justify-items: start; gap: .85rem; padding: clamp(1.25rem, 4vw, 2.5rem); background: #efe1d0; }
-.product-empty p, .organizer-workspace .section-heading p { color: var(--muted); }
+.product-empty p { color: var(--muted); }
 
 .event-journey { max-width: 70rem; }
 .event-journey > .button { margin-top: 1.1rem; }
@@ -21,9 +21,66 @@
 .ticket-main h2 { overflow-wrap: anywhere; }
 .ticket-stub { padding: clamp(1rem, 3vw, 1.5rem); border-inline-start: 1px dashed var(--control); background: #efe1d0; display: grid; gap: .55rem; align-content: center; }
 .ticket-stub dd { font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.organizer-workspace .section-heading { margin-top: 0; }
-.organizer-workspace .section-heading p { margin-top: .4rem; }
-.organizer-workspace .admin-record { padding-block: 1.15rem; }
+.customer-controls { display: flex; align-items: center; gap: .25rem 1.25rem; flex-wrap: wrap; }
+.organizer-header { color: var(--ivory); background: #344b3e; }
+.organizer-header-inner, .organizer-brand, .organizer-account {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1.25rem;
+}
+.organizer-header-inner { min-height: 4.25rem; justify-content: space-between; padding-block: .5rem; }
+.organizer-brand > span { font-weight: 600; }
+.organizer-brand .wordmark span { color: #d8ac72; }
+.organizer-account :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+.organizer-account :is(a, button):hover { text-decoration: underline; }
+.organizer-header :focus-visible { outline-color: var(--ivory); }
+.organizer-layout {
+  display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 2rem; min-height: calc(100svh - 4.25rem);
+}
+.organizer-sidebar { padding-block: 2rem; border-inline-end: 1px solid var(--line); }
+.organizer-sidebar nav { display: flex; flex-direction: column; gap: .5rem; padding-inline-end: 1rem; }
+.organizer-sidebar a { display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .85rem; font-weight: 650; }
+.organizer-sidebar a:not(.primary):is([aria-current], :hover) { background: var(--paper); color: var(--orange); }
+.organizer-workspace { min-width: 0; padding-block: 2rem 4rem; }
+.organizer-workspace h1 { margin-bottom: 1.25rem; }
+.organizer-workspace .editor { width: min(100%, 46rem); }
+.organizer-summary {
+  display: flex; flex-wrap: wrap; gap: .6rem 1.6rem; margin-bottom: 1rem;
+  padding-block: .65rem; border-block: 1px solid var(--line); font-variant-numeric: tabular-nums;
+}
+.organizer-summary > div { display: flex; align-items: baseline; gap: .45rem; }
+.organizer-summary dt { color: var(--muted); }
+.organizer-summary dd { font-weight: 700; }
+.organizer-table { width: 100%; border-collapse: collapse; background: var(--paper); font-size: .94rem; }
+.organizer-table :is(th, td) {
+  padding: .7rem .75rem; border-block-end: 1px solid var(--line); text-align: start; overflow-wrap: anywhere;
+}
+.organizer-table thead { color: var(--muted); }
+.organizer-table thead th { font-weight: 650; }
+.organizer-event-name { display: block; font-weight: 700; }
+.organizer-detail { display: block; color: var(--muted); font-size: .875rem; font-weight: 400; }
+.organizer-price { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.organizer-sold-out { color: var(--deep-orange); }
+.organizer-actions { display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
+.organizer-actions .button { padding-inline: .55rem; }
+.organizer-actions .text-button { padding-inline: .3rem; }
+
+@media (max-width: 63rem) {
+  .organizer-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; }
+  .organizer-sidebar { padding-block: .75rem; border-inline-end: 0; border-block-end: 1px solid var(--line); }
+  .organizer-sidebar nav { flex-direction: row; flex-wrap: wrap; padding-inline-end: 0; }
+  .organizer-workspace { padding-top: 1.25rem; }
+}
+
+@media (max-width: 44rem) {
+  .organizer-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .organizer-table tbody { display: block; }
+  .organizer-table tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .75rem;
+    padding: .85rem .75rem; border-block-end: 1px solid var(--line);
+  }
+  .organizer-table tbody :is(th, td) { padding: 0; border: 0; }
+  .organizer-table tbody :is(th, td:first-of-type, td:last-of-type) { grid-column: 1 / -1; }
+  .organizer-actions { margin-block-start: .25rem; }
+}
 
 @media (max-width: 600px) {
   .event-journey-grid, .booking-ticket { grid-template-columns: minmax(0, 1fr); }

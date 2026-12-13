@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Admin } from './Admin'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
+import { Admin, OrganizerHeader } from './Admin'
 import { AuthBrandPanel } from './AuthBrandPanel'
 import { BookEvent, MyBookings } from './Bookings'
 import { Home } from './Home'
@@ -22,7 +22,7 @@ function AccountForm({ register = false, defaultRole = 'customer' }) {
   const [showPassword, setShowPassword] = useState(false)
   const [role, setRole] = useState(defaultRole)
   const customerDestination = location.state?.from || '/discover'
-  const next = role === 'customer' ? customerDestination : '/admin'
+  const next = role === 'customer' ? customerDestination : (location.state?.fromOrganizer || '/admin')
 
   if (user) return <Navigate to={next} replace />
 
@@ -92,14 +92,18 @@ function AccountForm({ register = false, defaultRole = 'customer' }) {
 }
 
 function RequireAccount({ children, staff = false }) {
-  const { user } = useSession()
+  const { user, signOut } = useSession()
   const { pathname, search, hash } = useLocation()
+  const requested = pathname + search + hash
   if (!user) return <Navigate to={staff ? '/organizer/sign-in' : '/login'} replace
-    state={staff ? undefined : { from: pathname + search + hash }} />
+    state={staff ? { fromOrganizer: requested } : { from: requested }} />
   if (staff && !user.is_staff) return <section className="wrap page">
-    <h1>Staff access required</h1>
+    <h1>Organizer access required</h1>
     <p>Sign out and use a staff account to manage events.</p>
-    <Link className="text-button" to="/discover">Browse events</Link>
+    <div className="actions">
+      <Link className="text-button" to="/discover">Browse events</Link>
+      <button type="button" className="button" onClick={signOut}>Sign out</button>
+    </div>
   </section>
   return children
 }
@@ -107,21 +111,26 @@ function RequireAccount({ children, staff = false }) {
 function Shell() {
   const { user, signOut } = useSession()
   const { pathname } = useLocation()
+  const isOrganizer = useMatch('/admin')
   const isLanding = pathname === '/'
   const isAuth = ['/login', '/register', '/organizer/sign-in'].includes(pathname)
   const main = useRef(null)
   useEffect(() => { main.current?.focus() }, [pathname])
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    {isLanding ? <LandingHeader /> : !isAuth && <header className="site-header">
+    {isLanding && <LandingHeader />}
+    {isOrganizer && user?.is_staff && <OrganizerHeader />}
+    {!isLanding && !isAuth && !isOrganizer && <header className="site-header">
       <div className="wrap header-inner">
         <Link to="/" className="wordmark" aria-label="Evently home">Evently<span>.</span></Link>
-        {user && <nav aria-label="Primary">
-          <NavLink to="/discover" end>Events</NavLink>
-          <NavLink to="/bookings">My Bookings</NavLink>
-          {user.is_staff && <NavLink to="/admin">Admin</NavLink>}
-          <button type="button" onClick={signOut}>Sign out</button>
-        </nav>}
+        {user && <div className="customer-controls">
+          <nav aria-label="Primary">
+            <NavLink to="/discover" end>Events</NavLink>
+            <NavLink to="/bookings">My Bookings</NavLink>
+            <button type="button" onClick={signOut}>Sign out</button>
+          </nav>
+          {user.is_staff && <Link className="text-button" to="/admin">Switch to Organizer</Link>}
+        </div>}
       </div>
     </header>}
     <main id="main" ref={main} tabIndex={-1}>

@@ -96,9 +96,7 @@ input::placeholder { color: var(--muted); }
 .record { border-block-start: 1px solid var(--line); padding-block: 1rem; }
 .record p { margin-block: .25rem; }
 .record .actions { margin-top: .6rem; }
-.admin-record { @apply flex items-center justify-between gap-3; flex-wrap: wrap; }
 .editor { background: #efe1d0; padding: clamp(.85rem, 3vw, 1.5rem); margin-block: 1rem 1.75rem; }
-.inventory-heading { margin-block: 1.5rem .5rem; }
 
 @media (max-width: 850px) {
   .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
