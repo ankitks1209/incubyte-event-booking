@@ -1,6 +1,6 @@
 # Evently asset credits
 
-- Hero photograph: [Concert crowd](https://commons.wikimedia.org/wiki/File:Concert_crowd_(Unsplash).jpg), Hannah Rodrigo, 2015, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The bundled JPEG is resized and compressed. The homepage crops it as an editorial image, without associating it with a listed event.
+- Hero photograph: [Concert crowd](https://commons.wikimedia.org/wiki/File:Concert_crowd_(Unsplash).jpg), Hannah Rodrigo, 2015, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The bundled JPEG is resized and compressed. M5 discovery used it as editorial atmosphere. M5.2 discovery uses the original Evently category artwork.
 - Baskervville and Source Sans 3 ship locally through Fontsource. Both use the SIL Open Font License 1.1. License text is in the installed packages and the font authors are credited by the upstream [Baskervville](https://github.com/65fonts/Baskervville) and [Source Sans](https://github.com/adobe-fonts/source-sans) projects.
 
 ## M5.1 public landing photography
@@ -12,3 +12,5 @@
 All three photographs use [Creative Commons Attribution 2.0](https://creativecommons.org/licenses/by/2.0/). The local JPEGs are resized and compressed, and the site crops them for layout. They illustrate categories and are unaffiliated with event listings.
 
 The five inline SVG tickets are the original Evently artwork supplied in `evently-reference/tickets.js`, ported to JSX. Login reuses the CULTURE and LIVE SVGs, and registration reuses their barcode geometry. Both authentication screens render without photographs or extra assets.
+
+M5.2 category plates reuse the same SVG ticket motifs and colours. They identify categories and do not depict specific events.

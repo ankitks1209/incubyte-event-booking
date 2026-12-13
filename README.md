@@ -85,7 +85,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open the address Vite prints. The public entry is `/`; sign in to browse at `/discover`. A protected link keeps its original destination through sign-in or registration. Its `/api` proxy defaults to `http://127.0.0.1:8000`. Set `EVENTLY_API_TARGET` when starting Vite to override the backend address. Add upcoming events through a staff account to populate discovery. The staff workspace lists upcoming events through the existing public event-list contract.
+Open the address Vite prints. The public entry is `/`; sign in to browse at `/discover`. A protected link keeps its original destination through sign-in or registration. Its `/api` proxy defaults to `http://127.0.0.1:8000`. Set `EVENTLY_API_TARGET` when starting Vite to override the backend address. Populate discovery with the local demo catalogue below or create events through a staff account. The organizer workspace lists upcoming events through the existing event-list contract.
 
 ### Accounts
 
@@ -111,7 +111,17 @@ After the local development migrations, create a staff account from the reposito
 )
 ```
 
-The command uses Django's password validators, creates a staff account without superuser privileges, and rejects existing email addresses.
+The command uses Django's password validators, creates a staff account without superuser privileges, and rejects existing email addresses. Use that account at **Organize an event** on the landing page. Public registration creates a customer account.
+
+### Populate the local demo catalogue
+
+After applying the local development migrations and loading `.env.dev`, choose a future start date. For the batch used in the acceptance screenshots:
+
+```sh
+.venv/bin/python backend/manage.py seed_demo_events --settings=config.settings.local_development --start-date 2026-12-20
+```
+
+The command creates 15 fictional upcoming events, three per category, with free, paid, low-stock, and sold-out entries. Repeat the same date to leave existing records and edits intact. The command checks the private local development socket and database before writing. It runs only when invoked explicitly and creates no accounts.
 
 ## Events and bookings API
 
@@ -153,6 +163,13 @@ The public root introduces Evently without fetching protected event data. Sign-i
 
 Chrome also reviewed the [768 px landing](docs/screenshots/m51-landing-768.jpg), verified SVG geometry and reduced motion, and reran the end-to-end M5 workflow. The final M5.1 frontend suite passed 19 tests and the Vite production build. Axe reported no violations across nine tested landing and account views.
 
+### M5.2 product experience
+
+- [Discovery at 390 px](docs/screenshots/m52-discovery-390.jpg), [768 px](docs/screenshots/m52-discovery-768.jpg), and [1440 px](docs/screenshots/m52-discovery-1440.jpg)
+- [Event details](docs/screenshots/m52-event-details-1440.jpg) · [Booking confirmation](docs/screenshots/m52-booking-confirmation-1440.jpg) · [My Bookings](docs/screenshots/m52-my-bookings-1440.jpg) · [Organizer workspace](docs/screenshots/m52-organizer-1440.jpg)
+
+The final suite passed 24 frontend tests, the Vite build, and 145 backend tests plus 10 subtests. Chrome verified customer and organizer workflows against isolated PostgreSQL, and axe reported zero violations across 15 tested views. The demo seed was also run against verified local development and its second run skipped all 15 records.
+
 ## Backend test report
 
 - The M5 regression, `./scripts/test-local -q`, passed 142 tests and 10 subtests on isolated PostgreSQL with one existing settings-reload warning.
@@ -173,3 +190,5 @@ During M4, Codex helped specify and implement booking and cancellation through R
 During M5, Codex helped plan the search-first design, write failing API and UI tests, implement the session and interface flows, and verify them through Chrome against the real backend. The browser audit found a mismatch between booking link text and accessible names. The fix was covered by a frontend regression test and verified by an axe rerun.
 
 During M5.1, Codex ported the supplied Evently source to React, added routing and password-control tests, and compared Chrome renders and ticket behavior against the reference.
+
+During M5.2, Codex helped implement and test the guarded demo catalogue and the customer and organizer journeys, then verified them against PostgreSQL in Chrome.

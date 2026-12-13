@@ -1,12 +1,12 @@
 # Evently design
 
-Approved in M5. This section covers authenticated discovery at `/discover`. Impeccable mode is **Operate**. Eventbrite informs search prominence and scanability. Evently uses its own editorial composition and typography.
+Refined in M5.2. This section covers authenticated discovery at `/discover`. Impeccable mode is **Operate**. Eventbrite informs search prominence and scanability. Evently uses its own editorial composition and typography.
 
 ## Hierarchy
 
 1. **Header.** Keep Evently branding and the existing account navigation.
 2. **Search.** Put visible “Event name” and “Venue” labels, their inputs, and one “Search” button directly below the header. Submit either field alone or both together. Keep the entered values visible when a category changes or a search fails.
-3. **Compact editorial hero.** Use “What’s on” as the page heading alongside one tightly cropped photograph of a real venue or audience. Keep the hero short, with search already available above and the results heading visible in the initial desktop viewport. The image is editorial atmosphere and carries no event claim.
+3. **Compact heading.** Place “Discover events” between search and category navigation. Keep the first listings close to the filters.
 4. **Categories.** Use flat text controls above the results, starting with “All events.” Derive category labels from the unfiltered upcoming list, deduplicated case-insensitively, and send the selected label as the API’s exact category filter. Mark the selection with an underline and a programmatic pressed state.
 5. **Listings.** Use “Upcoming events” by default and “Search results” when filters are active. Set the date first in burnt orange, then the event title, local time, venue, price, and availability or booking action. Keep the event title and decision-making details easy to scan across columns. Use whitespace and alignment for grouping, with no outer card border or shadow. Booking actions enter the approved booking interface.
 
@@ -14,14 +14,12 @@ Approved in M5. This section covers authenticated discovery at `/discover`. Impe
 
 - **Type.** Proposed pairing is Baskervville for the homepage heading and event titles, and Source Sans 3 for navigation, search, and metadata. Use a system serif and system sans as fallbacks. Aim for a 36–56 px page heading, 22–26 px event titles, and 16 px body text. Reserve serif styling for headings so controls and dates scan quickly.
 - **Colour.** Warm ivory `#F8F1E7` for the page, ink `#272019` for primary text, muted ink `#66584E` for metadata, and burnt orange `#9E381D` for the main action and date emphasis. Use `#78311E` for focus and `#8A786A` where a control boundary needs contrast. The proposed orange and both text colours meet 4.5:1 against ivory.
-- **Spacing.** Use a 4 px base with 8, 16, 24, 32, and 48 px steps. Share the main left edge across search, hero, category navigation, and results. Use a three-column grid on wide screens, two on medium screens, and one on phones. Stack search fields on narrow screens and let categories wrap. Long titles and venues wrap without hiding prices or actions.
+- **Spacing.** Use a 4 px base with 8, 16, 24, 32, and 48 px steps. Share the main left edge across search, category navigation, and results. Use a three-column grid on wide screens, two on medium screens, and one on phones. Stack search fields on narrow screens and let categories wrap. Long titles and venues wrap without hiding prices or actions.
 - **Surfaces.** Use flat fills and minimal rounding on controls. Leave out gradients, glass effects, decorative badges, and nested cards.
 
 ## Imagery
 
-Use one licensed hero photograph, bundled locally and optimized for web delivery. Record its origin and license with the asset when selected. Use a crop that stays legible alongside the heading and shrink it on mobile so it does not push discovery out of view. Use empty alt text when it is purely atmospheric.
-
-Keep listings text-led. Where useful, add small, locally bundled illustrations based on the API category. Treat them as decorative and keep the category legible in text. Unknown categories and unavailable artwork use the plain listing layout. The page must remain usable before artwork is ready. No image fields, remote image URLs, or stock photos presented as specific events.
+Reuse the original Evently ticket motifs as decorative category artwork. Keep API-supplied facts in text and show an unillustrated listing for unmatched categories. At phone widths, artwork sits beside the event facts as a compact thumbnail. The public landing photographs remain on the landing page.
 
 ## Behavior and states
 
@@ -32,7 +30,7 @@ Keep listings text-led. Where useful, add small, locally bundled illustrations b
 
 ## Build acceptance after approval
 
-Check the homepage at 390, 768, and 1440 px with real API responses and a keyboard. Verify search is directly below the header, search and category filters combine correctly, long content wraps, every availability state reads clearly, and loading or missing artwork never blocks browsing. Confirm that the homepage hands off to the approved booking interface and that the administrator workspace is outside the redesign.
+Check the homepage at 390, 768, and 1440 px with real API responses and a keyboard. Verify search is directly below the header, search and category filters combine correctly, long content wraps, every availability state reads clearly, and loading or missing artwork never blocks browsing. Confirm that discovery hands off to event details and restores applied filters on return.
 
 
 ## M5.1 public landing and authentication
@@ -47,3 +45,10 @@ Login and registration share an ivory form panel, branding that links home, the 
 - **Registration.** “Make your next plan.” and a short description introduce the form. The burnt-orange `#9E381D` panel uses the small EVENTLY. mark and Baskervville arranged vertically as “Good / things / happen / live.” The copy uses ivory `#F8F1E7`, with “happen” in italic ochre `#D8AC72`. A dashed line and decorative barcode finish the panel.
 
 The landing still uses the original photography. Its ticket artwork, text category row, and photo sections now use semantic category links with keyboard focus. All shortcuts route to `/discover?category=…` and retain that destination through authentication. CULTURE maps to Culture, SPORT to Sports, LIVE to Music, TECH to Technology, and COMEDY to Comedy. The Listen, Play, and Discover photo links use Music, Sports, and Culture. [Asset credits](frontend/ASSETS.md)
+
+
+## M5.2 booking and organizer
+
+Event details pair the event facts with quantity selection and an estimated total. The confirmation and My Bookings reuse a ticket record with a perforation, status, quantity, and the total returned by the server. Upcoming, Past, and Cancelled partition the existing history. Sold-out event details state their availability and omit purchase controls.
+
+Organize an event is a public navigation entry into a staff sign-in using the approved artwork. The workspace gives event creation and the customer-view link prominent placement, with edit, seats, and delete actions grouped beside each event. No changes to the landing composition or its ticket animations were needed.

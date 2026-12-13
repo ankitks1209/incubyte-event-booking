@@ -10,7 +10,7 @@ web
 
 - Customers looking for a specific event or venue, or browsing upcoming events by category. They need to compare dates, venues, prices, and seat availability before booking.
 - Customers returning to review their own bookings or cancel an eligible booking.
-- Staff creating, editing, deleting, and adding seats to events through the administrator workspace.
+- Staff entering through organizer sign-in to create, edit, delete, or add seats to events in the administrator workspace.
 
 ## Product Purpose
 
@@ -20,7 +20,7 @@ Evently helps people find upcoming events, choose tickets, and manage their book
 
 - Discovery uses the authenticated Django event list and search APIs. All displayed event names, dates, venues, categories, prices, and availability come from those APIs. The server decides whether a booking or cancellation is eligible.
 - Preserve the approved search-first homepage layout, Evently branding, booking interface, and administrator workspace. Keep authenticated discovery separate from the public landing and account screens.
-- The discovery page uses one licensed, locally bundled editorial photograph and restrained category illustrations. Illustrations represent categories. There is no event-image field, and the design requires neither a database change nor a remote image service.
+- Discovery adapts the original ticket artwork to illustrate categories. The public landing carries licensed editorial photographs. There is no event-image field, and the design requires neither a database change nor a remote image service.
 - Current API, account, and session behavior is documented in [README.md](README.md) and [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ## Brand Commitments

@@ -67,3 +67,13 @@ All 11 API routes; durable PostgreSQL; required React customer/admin flows; book
 - [x] Implement the locked landing and authentication references, including the five-ticket animation, photography, dark footer, and responsive and reduced-motion behavior.
 - [x] Compare desktop and mobile renders with the reference, capture screenshots, and complete focused Impeccable and accessibility review.
 - [x] Verify the final build, update acceptance evidence, and stop before M6.
+
+
+## M5.2 — Product Experience and Organizer Journey
+
+- [x] Preserve checkpoint `5b335a4` on a descendant feature branch.
+- [x] Implement and test the guarded, repeatable local demo catalogue, then seed local development.
+- [x] Refine discovery, real event details, quantity review, confirmation, and booking history.
+- [x] Add organizer sign-in and customer/workspace navigation using the current JWT and staff checks.
+- [x] Verify the full flows against PostgreSQL, run regression and build checks, and capture the responsive acceptance evidence.
+- [ ] M5.2 manual product acceptance before M6.

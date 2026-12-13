@@ -4,7 +4,7 @@
 - Assessment: TDD Kata: Event Ticket Booking System (four-page official PDF).
 - Deadline: 13 December 2026, 22:00 IST; internal submission target 19:00 IST.
 - M1 environment and backend foundation acceptance passed on 2026-12-13 IST. Development migrations passed on local PostgreSQL 18.7. The Neon test result is historical. The approved local-only transition passed the full local suite (11 tests and 10 subtests).
-- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 and M4 passed local acceptance. M5 passed at `bf88905`. M5.1 passed its local acceptance audit on `m5-1-evently-brand`. M6 awaits approval.
+- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 and M4 passed local acceptance. M5 passed at `bf88905`. M5.1 passed at `5b335a4`. M5.2 is implemented and verified on `m5-2-product-experience`, pending manual product acceptance before M6.
 - Learning goal: Ankit wants to learn Django through hands-on implementation and be able to explain all engineering decisions. Do not substitute FastAPI or blindly generate code.
 
 ## Source of truth
@@ -264,3 +264,15 @@ M5.1 is complete locally. M6 has not started.
 - The API uses case-insensitive exact matching for `category`. A read-only query found no active category values in local development. The live browser run seeded Culture, Sports, Music, Technology, and Comedy into disposable PostgreSQL and verified the corresponding filters. It also verified category preservation through registration, sign-in, and keyboard navigation, and reran the customer and staff workflows.
 - The production build succeeded. The frontend passed 19 tests and the backend passed 142 tests plus 10 subtests with its existing settings warning. Impeccable reported no findings. Chrome rendered the landing and both account screens at 390, 768, and 1440 px. Axe reported no violations across the nine tested views after the ticket links adopted names derived from their SVG labels. Chrome verified touch navigation, reduced motion, exact SVG geometry, and the existing entrance and hover timing.
 - The refreshed screenshots are linked from the README. No backend, migration, dependency, or landing-image files changed. M6 awaits approval.
+
+
+## M5.2 product experience acceptance
+
+- `5b335a4` remains an ancestor. The landing composition, ticket animation and approved auth art are preserved. Organizer navigation is the new public entry. Discovery, details, booking receipts, history views, and the organizer workspace consume the existing API.
+- Demo catalogue RED `9a75974` reproduced three missing-command failures. GREEN `b757ade` passed development-settings, database-target, and isolated PostgreSQL repeatability tests. The guarded command created 15 fictional events for the `2026-12-20` batch on verified local development PostgreSQL. The same batch then created 0 and skipped 15. It created no accounts.
+- Product journeys RED `0e69910` reproduced five UI failures. GREEN `b0d9a31` delivered sold-out details, upcoming/past/cancelled history and staff-only organizer entry. Refactor `f2eaf9e` retired unused banner and booking styles. The 19 accepted frontend cases remain covered and the suite now has 24 passing tests.
+- `./scripts/test-local -q` passed 145 tests and 10 subtests, with the existing settings warning. Frontend tests, production build, focused Ruff lint and whitespace checks passed. Impeccable reported no findings on the frontend source.
+- Chrome used Vite and real Django with disposable PostgreSQL. It verified registration, sold-out details, return to the Music filter, selection, server-confirmed ₹1,500.00 total, cancellation and seat restoration, customer denial, and organizer creation, editing, inventory increase and deletion. Five application screens were reviewed at 390, 768 and 1440 px. Axe reported zero violations across those 15 tested views. [README](README.md)
+- The organizer workspace uses the upcoming-event API, and booking details use the current event list. No new endpoints, migrations, dependencies, payment, or tenancy were introduced.
+
+Stop here for manual product acceptance before M6.
