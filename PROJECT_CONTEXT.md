@@ -4,7 +4,7 @@
 - Assessment: TDD Kata: Event Ticket Booking System (four-page official PDF).
 - Deadline: 13 December 2026, 22:00 IST; internal submission target 19:00 IST.
 - M1 environment and backend foundation acceptance passed on 2026-12-13 IST. Development migrations passed on local PostgreSQL 18.7. The Neon test result is historical. The approved local-only transition passed the full local suite (11 tests and 10 subtests).
-- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 event management passed its local acceptance audit. M4 awaits approval. Frontend detailed design is deferred until the backend API is working; frontend remains mandatory.
+- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 and M4 passed their local acceptance audits. The backend checkpoint is recorded below and M5 awaits approval. Frontend detailed design is deferred until the backend API is working; frontend remains mandatory.
 - Learning goal: Ankit wants to learn Django through hands-on implementation and be able to explain all engineering decisions. Do not substitute FastAPI or blindly generate code.
 
 ## Source of truth
@@ -169,9 +169,9 @@ An event code is trimmed and uppercased before persistence. PostgreSQL enforces 
 
 - `GET /api/events` returns upcoming active events in start-time and ID order. An event at its exact start time is excluded. Sold-out events remain visible. Customers and staff use the same discovery rules.
 - `GET /api/events/search` accepts any combination of `name`, `venue`, `category`, `date_from`, `date_to`, `price_min`, and `price_max`. Name and venue use case-insensitive substring matching. Category uses case-insensitive exact matching. Dates are inclusive UTC calendar dates in `YYYY-MM-DD` form. Prices are inclusive nonnegative decimal bounds. Reversed or malformed ranges return 400.
-- Staff `PUT /api/events/:id` requires all event metadata fields except `id` and `available_seats`. The response returns the public event including current inventory. Staff can manage past active events by ID, including rescheduling. The policy for rescheduling an event with confirmed bookings remains an M4 decision.
+- Staff `PUT /api/events/:id` requires all event metadata fields except `id` and `available_seats`. The response returns the public event including current inventory. Staff can manage past active events by ID, including rescheduling. Cancellation and new bookings use the event's current start time after acquiring its row lock.
 - Staff `POST /api/events/:id/add-seats` accepts a positive JSON integer in `seats` and returns the public event with its updated inventory. Overflow of the PostgreSQL integer inventory returns 409.
-- Staff `DELETE /api/events/:id` returns 204 and marks the event deleted. The original row and code remain reserved. Staff mutations return 404 for missing or already deleted events. Rejecting deletion when confirmed bookings exist belongs to M4.
+- Staff `DELETE /api/events/:id` returns 204 and marks the event deleted. The original row and code remain reserved. Staff mutations return 404 for missing or already deleted events. Deletion returns 409 when confirmed bookings exist.
 
 ### M3 acceptance audit
 
@@ -192,4 +192,30 @@ Refactor `ba87139` shared the active event lookup for all staff mutations and pa
 
 `./scripts/test-local -q` passed 89 tests and 10 subtests with the pre-existing settings-reload warning. Django system check, `makemigrations --check --dry-run` on the isolated local test server, focused Ruff `E4,E7,E9,F` checks, and `git diff --check` passed. Every M3 commit has a Codex co-author trailer. The approved correction to the OPTIONS RED commit message also regenerated its GREEN child ID. Both commit trees were verified unchanged.
 
-M4 is the next approval gate. Booking-dependent restrictions, races with booking or cancellation, and the frontend remain future milestones. The current Codex session is retained in the local session store. The complete original session archive in `prompts/` remains a submission gate.
+M3 was approved at `a7b6cf1`. M4 work is on the local `m4-booking-engine` branch. The current Codex session is retained in the local session store. The complete original session archive in `prompts/` remains a submission gate.
+
+
+## M4 booking and cancellation acceptance
+
+`Booking` protects its user and event references and stores a positive ticket count, a nonnegative Decimal total, a booking timestamp, status, and cancellation timestamp. PostgreSQL checks that status and cancellation timestamp agree. Cancellation retains the row and its original total. The API treats an unowned booking like a missing booking and returns 404. Staff can change event metadata, including the start time. Eligibility uses that current start time under the event lock.
+
+Every inventory operation takes the event row lock before checking mutable state. Cancellation reads only the immutable event ID from the owned booking before locking the event and then the booking. A second request waits until the first commits and rechecks inventory or cancellation status. An exception during either write rolls back the whole operation. Staff deletion checks for confirmed bookings while holding the event lock, and add-seats counts confirmed tickets to keep enough room to restore them.
+
+| Slice | RED | GREEN | Observed RED | Suite after GREEN |
+| --- | --- | --- | --- | --- |
+| Booking model | `3544255` | `6dd809b` | App missing, 1 failed | 97 passed |
+| Booking | `712d73a` | `adc0b36` | Missing booking route, 20 failed | 118 passed |
+| Own history | `e4ed093` | `1cd1b5c` | Missing history route, 2 failed | 120 passed |
+| Cancellation | `fbdd746` | `4f334d1` | Missing cancellation route, 5 failed | 126 passed |
+| Deletion guard | `9f475de` | `1a89a8b` | Staff deletion wrongly returned 204, including in the booking-first race, 2 failed | 133 passed |
+| Cancellation capacity | `64e496e` | `7a91748` | Increment wrongly returned 200 at maximum total capacity, 1 failed | 134 passed |
+
+Refactor `ce02559` shared the exact-start predicate between booking and cancellation. The full suite stayed green at 134 tests. The loopback HTTP smoke test in `0edd36d` verified the route and token flow through a Django test server. All tested database writes occurred in the disposable test database. Each M4 commit has a Codex co-author trailer.
+
+### Backend checkpoint
+
+- All 11 assessed API operations exercised against PostgreSQL. Independent connections were queued using PostgreSQL's `pg_blocking_pids` to confirm that each contender reached the event lock. Tests verified last-seat allocation, simultaneous cancellation, both orders of booking vs. deletion, booking after a seat increment, and a waiting request reaching the start-time boundary. Forced write failures verified both booking and cancellation rollback.
+- `./scripts/test-local -q` and the coverage run passed 135 tests and 10 subtests with the existing settings-reload warning. Coverage for `accounts`, `bookings`, `events`, and `config` was 88% overall. Booking models, serializers, and views reached 100% line coverage.
+- Django system check reported no issues. `makemigrations --check --dry-run` on local test PostgreSQL reported no changes. Focused Ruff `E4,E7,E9,F`, booking module formatting, and `git diff --check` passed. The backend-wide Ruff format check flagged the same 18 files as `a7b6cf1`. An OpenAPI generator is not configured.
+- README records the request and response shapes, error conventions, and test report. JWT login provides access and refresh tokens. The backend authorizes staff using the current account record. A frontend-facing role indicator and refresh flow remain integration decisions for M5.
+- M4 is accepted locally. The next approval gate is M5 frontend implementation.
