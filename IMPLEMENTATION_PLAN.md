@@ -1,6 +1,6 @@
 # Implementation Plan v1.0 — Backend first
 
-Deadline 2026-12-13 22:00 IST; target 19:00 IST. Prior plan estimated 28 hours implementation plus 6 hours learning/contingency; this is a rough planning estimate, not guaranteed. Protect sleep and submission buffer; optional features are cut before mandatory scope. No implementation has started.
+Deadline 2026-12-13 22:00 IST, with an internal target of 19:00 IST. The milestone estimates are from the original plan. See the checklist below and [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for current status.
 
 ## M1 — Environment and foundation (2h estimate)
 Read assessment/context/agent rules. On local Mac, check `pwd`, `git --version`, `python3 --version`, `which python3`, `node --version`, `npm --version`, `psql --version`, and PostgreSQL connectivity without exposing secrets. Check existing directory/repo status; never initialize inside an existing unrelated repo. Verify Django 5.2 LTS-compatible Python and compatible DRF/Simple JWT/pytest-django/psycopg versions; choose exact pins, local venv and PostgreSQL dev/test DB strategy. Check test user can create isolated test DB or provision one safely. Fresh repository after assessment receipt, add guidance and ignores, scaffold backend only, configure Django/DRF/pytest/PostgreSQL. Configure custom user before initial auth migrations. No frontend scaffold yet. First commit(s) must disclose AI assistance. Gate: clean startup, migrations, test runner smoke check, documented environment, no secrets, verified fresh Git history. Obtain approval before feature coding.
@@ -30,7 +30,7 @@ GitHub Actions: PostgreSQL service, install pinned dependencies, migrations/chec
 README: project explanation, backend/frontend setup with PostgreSQL and environment placeholders, admin setup, test instructions, screenshots, My AI Usage (tools, use, reflection). Include actual test report (commands, results, coverage, environment; note limitations), decision rationale, complete original AI sessions in prompts/ or permitted public links, and inspect all commits for required actual AI co-author trailers. Check fresh history, no secrets, all files committed, tests pass from clean setup. Submit public GitHub repo only with permission, or create `<full-name>.bundle` using `git bundle create <full-name>.bundle --all` and verify with `git bundle verify <full-name>.bundle` before upload. Assessment upload URL must be obtained from actual PDF/link; don't guess. Target 3h submission buffer. Do not claim submitted until confirmed.
 
 ## Acceptance checks
-All 11 API routes; durable PostgreSQL; required React customer/admin flows; booking and cancellation rules; real concurrency/rollback tests; auth/security; meaningful RED/GREEN/REFACTOR history; fresh repo; actual test report; setup docs/screenshots; exact My AI Usage section; complete original AI session records; co-authorship on every assisted commit; no secrets; final repository or bundle verified. CI and live link optional. Current status: none of these implementation gates verified yet.
+All 11 API routes; durable PostgreSQL; required React customer/admin flows; booking and cancellation rules; real concurrency/rollback tests; auth/security; meaningful RED/GREEN/REFACTOR history; fresh repo; actual test report; setup docs/screenshots; exact My AI Usage section; complete original AI session records; co-authorship on every assisted commit; no secrets; final repository or bundle verified. CI and live link are optional.
 
 ## M1 environment amendment — 2026-12-11
 
@@ -76,4 +76,12 @@ All 11 API routes; durable PostgreSQL; required React customer/admin flows; book
 - [x] Refine discovery, real event details, quantity review, confirmation, and booking history.
 - [x] Add organizer sign-in and customer/workspace navigation using the current JWT and staff checks.
 - [x] Verify the full flows against PostgreSQL, run regression and build checks, and capture the responsive acceptance evidence.
-- [ ] M5.2 manual product acceptance before M6.
+- [x] M5.2 manual product acceptance at `c751480`.
+
+## M6 execution checklist
+
+- [x] Repeat backend and frontend regressions, including PostgreSQL concurrency, privilege and ownership checks, invalid inputs, and the frontend production build.
+- [x] Repeat customer and organizer browser flows, check accessibility at 390, 768 and 1440 px, and record screenshots and coverage.
+- [x] Reproduce setup in a clean macOS checkout, apply all migrations to an empty PostgreSQL database, and verify there is no migration drift.
+- [x] Audit reachable Git history, development settings and release blockers. Record findings in the README and project context.
+- [ ] Preserve and audit every original AI session and verify the final repository or bundle in M8. External submission, publication and deployment require separate approval.

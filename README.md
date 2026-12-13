@@ -12,7 +12,7 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip check
 ```
 
-The requirements pin all dependencies resolved on macOS ARM64. The wheel files are currently unpinned by hash. A clean Linux install is still pending.
+The requirements pin package versions. M6 verified a clean macOS ARM64 install from these pins. Wheel hashes and a clean Linux install remain unverified.
 
 ### Run the PostgreSQL tests
 
@@ -172,6 +172,22 @@ The final suite passed 26 frontend tests, the Vite build, and 145 backend tests 
 
 ## Backend test report
 
+### M6 integration audit
+
+| Check | Result |
+| --- | --- |
+| `./scripts/test-local -q --cov=accounts --cov=bookings --cov=events --cov=config --cov-branch --cov-report=term-missing` | 145 tests and 10 subtests passed on PostgreSQL 18.7. Pytest reported one existing settings-reload warning. |
+| Backend coverage | 83% overall with branch coverage enabled. Account, event and booking models, serializers and views covered 312/322 statements (96.9%) and 30/36 branches (83.3%). Booking models, serializers and views reached 100% on both measures. |
+| `npm --prefix frontend test` and `npm --prefix frontend run build` | 26 tests passed and the production build succeeded on Node 24.18.0. |
+| Clean macOS ARM64 checkout | Pinned Python wheels and the locked npm tree installed. Both suites and the build passed again. Django applied every migration to a fresh PostgreSQL 18.7 database. System check, migration consistency, `pip check`, and focused Ruff lint passed. |
+| Chrome with real Django and isolated PostgreSQL | Customer registration, search, booking and cancellation, customer access denial, and organizer create, edit, add seats and delete passed. Axe reported zero violations across 21 tested states at 390, 768 and 1440 px. [Date filter screenshot](docs/screenshots/m6-discovery-date-filter-1440.jpg) |
+
+The backend suite covers attempts to self-assign staff privileges, staff-only mutations with a customer token, another user’s cancellation, and invalid ticket quantities. Independent PostgreSQL connections verify the last-seat race, concurrent cancellation and inventory contention.
+
+Django’s deploy check against local settings flagged debug mode, HTTPS redirect, HSTS, secure CSRF cookies and frame protection. A production settings module and hosting configuration remain pending. The repo-wide Ruff format check flagged 20 pre-existing files. The original AI session archive in [prompts/](prompts/) remains a submission requirement.
+
+### Earlier backend evidence
+
 - The M5 regression, `./scripts/test-local -q`, passed 142 tests and 10 subtests on isolated PostgreSQL with one existing settings-reload warning.
 - At the M4 checkpoint, `./scripts/test-local -q --cov=accounts --cov=bookings --cov=events --cov=config --cov-report=term-missing` reported 88% line coverage overall and 100% for booking models, serializers, and views.
 - Real PostgreSQL race tests verified one last-seat winner, one seat restoration on concurrent cancellation, and serialized outcomes for deletion and inventory increments racing with booking. A loopback HTTP smoke test verified registration, login, event listing, booking, history, and cancellation.
@@ -192,3 +208,5 @@ During M5, Codex helped plan the search-first design, write failing API and UI t
 During M5.1, Codex ported the supplied Evently source to React, added routing and password-control tests, and compared Chrome renders and ticket behavior against the reference.
 
 During M5.2, Codex helped implement and test the guarded demo catalogue, customer and organizer journeys, and discovery filter toolbar, then verified them against PostgreSQL in Chrome.
+
+During M6, Codex reran the suites, built the app from a clean checkout, and audited coverage and Git history. Separating coverage for business modules from configuration and tooling made the remaining test gaps easier to see.
