@@ -8,7 +8,9 @@ class Booking(models.Model):
         CANCELLED = "cancelled", "Cancelled"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
-    event = models.ForeignKey("events.Event", on_delete=models.PROTECT, related_name="bookings")
+    event = models.ForeignKey(
+        "events.Event", on_delete=models.PROTECT, related_name="bookings"
+    )
     ticket_count = models.PositiveIntegerField()
     total_price = models.DecimalField(max_digits=22, decimal_places=2)
     booked_at = models.DateTimeField(auto_now_add=True)
@@ -18,10 +20,12 @@ class Booking(models.Model):
     class Meta:
         constraints = (
             models.CheckConstraint(
-                condition=models.Q(ticket_count__gt=0), name="bookings_ticket_count_positive"
+                condition=models.Q(ticket_count__gt=0),
+                name="bookings_ticket_count_positive",
             ),
             models.CheckConstraint(
-                condition=models.Q(total_price__gte=0), name="bookings_total_price_nonnegative"
+                condition=models.Q(total_price__gte=0),
+                name="bookings_total_price_nonnegative",
             ),
             models.CheckConstraint(
                 condition=(

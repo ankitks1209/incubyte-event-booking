@@ -32,6 +32,9 @@ class Event(models.Model):
             ),
         )
 
+    def has_started(self, at):
+        return self.starts_at <= at
+
     @staticmethod
     def normalize_code(code):
         return code.strip().upper()

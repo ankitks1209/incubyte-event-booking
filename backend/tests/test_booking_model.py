@@ -19,12 +19,21 @@ def booking_model():
 @pytest.fixture
 def booking_fields():
     event = Event.objects.create(
-        event_code="BOOK-01", name="Concert", venue="Hall", category="Music",
-        starts_at=timezone.now() + timedelta(days=1), ticket_price=Decimal("10.25"),
+        event_code="BOOK-01",
+        name="Concert",
+        venue="Hall",
+        category="Music",
+        starts_at=timezone.now() + timedelta(days=1),
+        ticket_price=Decimal("10.25"),
         available_seats=10,
     )
     user = get_user_model().objects.create_user("booking-owner@example.com")
-    return {"event": event, "user": user, "ticket_count": 2, "total_price": Decimal("20.50")}
+    return {
+        "event": event,
+        "user": user,
+        "ticket_count": 2,
+        "total_price": Decimal("20.50"),
+    }
 
 
 def test_booking_model_is_registered():
@@ -32,7 +41,9 @@ def test_booking_model_is_registered():
 
 
 @pytest.mark.django_db
-def test_booking_preserves_user_event_and_historical_total(booking_model, booking_fields):
+def test_booking_preserves_user_event_and_historical_total(
+    booking_model, booking_fields
+):
     booking = booking_model.objects.create(**booking_fields)
     booking.refresh_from_db()
 

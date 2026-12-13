@@ -12,7 +12,9 @@ class BookTicketsSerializer(serializers.Serializer):
     def validate(self, attrs):
         unexpected = self.initial_data.keys() - self.fields.keys()
         if unexpected:
-            raise serializers.ValidationError({key: "Unexpected field." for key in unexpected})
+            raise serializers.ValidationError(
+                {key: "Unexpected field." for key in unexpected}
+            )
         return attrs
 
 
@@ -27,5 +29,13 @@ class BookingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Booking
-        fields = ("id", "event", "ticket_count", "total_price", "booked_at", "status", "cancelled_at")
+        fields = (
+            "id",
+            "event",
+            "ticket_count",
+            "total_price",
+            "booked_at",
+            "status",
+            "cancelled_at",
+        )
         read_only_fields = fields

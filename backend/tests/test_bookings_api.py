@@ -56,7 +56,10 @@ def book(client, event, payload):
 
 
 def test_booking_requires_authentication():
-    assert APIClient().post(f"{EVENTS}/1/book", {"tickets": 1}, format="json").status_code == 401
+    assert (
+        APIClient().post(f"{EVENTS}/1/book", {"tickets": 1}, format="json").status_code
+        == 401
+    )
 
 
 @pytest.mark.django_db
@@ -82,9 +85,18 @@ def test_booking_decrements_inventory_and_snapshots_total(customer, owner, make_
 @pytest.mark.parametrize(
     "payload",
     [
-        {}, {"ticket_count": 1}, {"tickets": 0}, {"tickets": -1}, {"tickets": 1.5},
-        {"tickets": 1.0}, {"tickets": True}, {"tickets": "1"}, {"tickets": None},
-        {"tickets": []}, {"tickets": {}}, {"tickets": 2_147_483_648},
+        {},
+        {"ticket_count": 1},
+        {"tickets": 0},
+        {"tickets": -1},
+        {"tickets": 1.5},
+        {"tickets": 1.0},
+        {"tickets": True},
+        {"tickets": "1"},
+        {"tickets": None},
+        {"tickets": []},
+        {"tickets": {}},
+        {"tickets": 2_147_483_648},
     ],
 )
 def test_booking_rejects_invalid_quantities(customer, make_event, payload):
@@ -129,7 +141,9 @@ def test_booking_rejects_unavailable_events(
     now = timezone.now()
     monkeypatch.setattr(timezone, "now", lambda: now)
     event = make_event(
-        starts_at=now + timedelta(seconds=offset), available_seats=seats, is_deleted=deleted
+        starts_at=now + timedelta(seconds=offset),
+        available_seats=seats,
+        is_deleted=deleted,
     )
 
     assert book(customer, event, {"tickets": 2}).status_code == expected
@@ -140,7 +154,9 @@ def test_booking_rejects_unavailable_events(
 
 
 @pytest.mark.django_db
-def test_booking_rolls_back_inventory_if_record_creation_fails(customer, make_event, monkeypatch):
+def test_booking_rolls_back_inventory_if_record_creation_fails(
+    customer, make_event, monkeypatch
+):
     event = make_event()
 
     def fail_create(**kwargs):
@@ -160,7 +176,9 @@ def test_booking_rolls_back_inventory_if_record_creation_fails(customer, make_ev
 
 @pytest.fixture
 def staff():
-    user = get_user_model().objects.create_user("booking-staff@example.com", is_staff=True)
+    user = get_user_model().objects.create_user(
+        "booking-staff@example.com", is_staff=True
+    )
     return jwt_client(user)
 
 
@@ -169,7 +187,9 @@ def test_history_requires_authentication():
 
 
 @pytest.mark.django_db
-def test_history_is_owner_scoped_and_preserves_totals_after_price_change(customer, staff, make_event):
+def test_history_is_owner_scoped_and_preserves_totals_after_price_change(
+    customer, staff, make_event
+):
     event = make_event()
     other = get_user_model().objects.create_user("other-booker@example.com")
     first = book(customer, event, {"tickets": 2})
@@ -242,7 +262,9 @@ def test_cancellation_only_exposes_owned_bookings(customer, staff, confirmed_boo
     other = get_user_model().objects.create_user("not-owner@example.com")
 
     for client, booking_id in (
-        (jwt_client(other), booking.pk), (staff, booking.pk), (customer, booking.pk + 1)
+        (jwt_client(other), booking.pk),
+        (staff, booking.pk),
+        (customer, booking.pk + 1),
     ):
         assert cancel(client, booking_id).status_code == 404
 
@@ -253,7 +275,9 @@ def test_cancellation_only_exposes_owned_bookings(customer, staff, confirmed_boo
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("elapsed_seconds", [0, 1])
-def test_cancellation_rejects_started_event(customer, confirmed_booking, monkeypatch, elapsed_seconds):
+def test_cancellation_rejects_started_event(
+    customer, confirmed_booking, monkeypatch, elapsed_seconds
+):
     booking = confirmed_booking
     now = booking.event.starts_at + timedelta(seconds=elapsed_seconds)
     monkeypatch.setattr(timezone, "now", lambda: now)
@@ -267,7 +291,9 @@ def test_cancellation_rejects_started_event(customer, confirmed_booking, monkeyp
 
 
 @pytest.mark.django_db
-def test_cancellation_rolls_back_status_if_inventory_save_fails(customer, confirmed_booking, monkeypatch):
+def test_cancellation_rolls_back_status_if_inventory_save_fails(
+    customer, confirmed_booking, monkeypatch
+):
     booking = confirmed_booking
 
     def fail_save(event, **kwargs):
@@ -287,7 +313,9 @@ def test_cancellation_rolls_back_status_if_inventory_save_fails(customer, confir
 
 
 @pytest.mark.django_db
-def test_deletion_requires_all_bookings_to_be_cancelled(customer, staff, confirmed_booking):
+def test_deletion_requires_all_bookings_to_be_cancelled(
+    customer, staff, confirmed_booking
+):
     booking = confirmed_booking
     event = booking.event
     url = f"{EVENTS}/{event.pk}"
@@ -361,7 +389,9 @@ def test_concurrent_booking_allocates_the_last_seat_once(owner, make_event):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_cancellation_restores_once_and_locks_event_first(owner, confirmed_booking):
+def test_concurrent_cancellation_restores_once_and_locks_event_first(
+    owner, confirmed_booking
+):
     booking = confirmed_booking
 
     def assert_booking_is_still_unlocked():
@@ -382,7 +412,9 @@ def test_concurrent_cancellation_restores_once_and_locks_event_first(owner, conf
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("book_first", [True, False])
-def test_concurrent_deletion_and_booking_serialize(owner, staff, make_event, book_first):
+def test_concurrent_deletion_and_booking_serialize(
+    owner, staff, make_event, book_first
+):
     event = make_event(available_seats=1)
 
     def book_one():
@@ -405,11 +437,15 @@ def test_concurrent_deletion_and_booking_serialize(owner, staff, make_event, boo
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_inventory_increment_and_booking_preserve_both(owner, staff, make_event):
+def test_concurrent_inventory_increment_and_booking_preserve_both(
+    owner, staff, make_event
+):
     event = make_event(available_seats=0)
     responses = queue_event_requests(
         event,
-        lambda: staff.post(f"{EVENTS}/{event.pk}/add-seats", {"seats": 3}, format="json"),
+        lambda: staff.post(
+            f"{EVENTS}/{event.pk}/add-seats", {"seats": 3}, format="json"
+        ),
         lambda: book(jwt_client(owner), event, {"tickets": 2}),
     )
 
@@ -420,7 +456,9 @@ def test_concurrent_inventory_increment_and_booking_preserve_both(owner, staff, 
 
 
 @pytest.mark.django_db(transaction=True)
-def test_booking_checks_start_time_again_after_lock_wait(owner, make_event, monkeypatch):
+def test_booking_checks_start_time_again_after_lock_wait(
+    owner, make_event, monkeypatch
+):
     now = timezone.now()
     event = make_event(starts_at=now + timedelta(seconds=1))
     clock = [now]
@@ -442,14 +480,18 @@ def test_booking_checks_start_time_again_after_lock_wait(owner, make_event, monk
 
 
 @pytest.mark.django_db
-def test_inventory_capacity_reserves_room_for_cancellations(customer, staff, make_event):
+def test_inventory_capacity_reserves_room_for_cancellations(
+    customer, staff, make_event
+):
     maximum = 2_147_483_647
     event = make_event(available_seats=maximum, ticket_price=Decimal("9999999999.99"))
     booked = book(customer, event, {"tickets": maximum})
     assert booked.status_code == 201
     assert booked.data["total_price"] == "21474836469978525163.53"
 
-    increment = staff.post(f"{EVENTS}/{event.pk}/add-seats", {"seats": 1}, format="json")
+    increment = staff.post(
+        f"{EVENTS}/{event.pk}/add-seats", {"seats": 1}, format="json"
+    )
 
     assert increment.status_code == 409
     event.refresh_from_db()

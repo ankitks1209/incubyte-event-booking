@@ -24,10 +24,15 @@ class EventBookView(LockedEventView):
         tickets = serializer.validated_data["tickets"]
 
         event = self.get_locked_event(pk)
-        if event.starts_at <= timezone.now():
-            return Response({"detail": "This event has started."}, status=status.HTTP_409_CONFLICT)
+        if event.has_started(timezone.now()):
+            return Response(
+                {"detail": "This event has started."}, status=status.HTTP_409_CONFLICT
+            )
         if tickets > event.available_seats:
-            return Response({"tickets": ["Not enough seats are available."]}, status=status.HTTP_409_CONFLICT)
+            return Response(
+                {"tickets": ["Not enough seats are available."]},
+                status=status.HTTP_409_CONFLICT,
+            )
 
         event.available_seats -= tickets
         event.save(update_fields=["available_seats", "updated_at"])
@@ -45,8 +50,10 @@ class MyBookingsView(ListAPIView):
     serializer_class = BookingSerializer
 
     def get_queryset(self):
-        return Booking.objects.filter(user=self.request.user).select_related("event").order_by(
-            "-booked_at", "-pk"
+        return (
+            Booking.objects.filter(user=self.request.user)
+            .select_related("event")
+            .order_by("-booked_at", "-pk")
         )
 
 
@@ -62,10 +69,15 @@ class BookingCancelView(APIView):
         booking = get_object_or_404(owned.select_for_update(), pk=pk)
 
         if booking.status == Booking.Status.CANCELLED:
-            return Response({"detail": "This booking is already cancelled."}, status=status.HTTP_409_CONFLICT)
+            return Response(
+                {"detail": "This booking is already cancelled."},
+                status=status.HTTP_409_CONFLICT,
+            )
         now = timezone.now()
-        if event.starts_at <= now:
-            return Response({"detail": "This event has started."}, status=status.HTTP_409_CONFLICT)
+        if event.has_started(now):
+            return Response(
+                {"detail": "This event has started."}, status=status.HTTP_409_CONFLICT
+            )
 
         booking.status = Booking.Status.CANCELLED
         booking.cancelled_at = now
