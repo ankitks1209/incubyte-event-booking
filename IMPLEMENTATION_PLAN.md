@@ -100,5 +100,6 @@ All 11 API routes; durable PostgreSQL; required React customer/admin flows; book
 - [x] Verify the original assessment and fast-forward the approved application history into local `main`.
 - [x] Check the frozen application, README, screenshots, setup instructions, test evidence and co-authorship.
 - [x] Collect and review the six original-format local Codex sessions.
-- [ ] Add the manually exported ChatGPT originals and reconcile any other assessment AI sessions against the archive.
+- [x] Verify public access to the two Work evidence links and record the review in the archive manifest.
+- [ ] Obtain an accessible Incubyte Assessment Summary share or original export, and reconcile any other assessment AI sessions against the archive.
 - [ ] Build and verify the submission bundle after the complete archive is committed. Submission requires separate approval.

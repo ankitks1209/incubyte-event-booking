@@ -4,9 +4,19 @@
 
 Incubyte requires every assessment-related AI session in its original exported/saved format (e.g. .md, .json, .jsonl, .txt), or public share links. Do not summarize, edit, or convert history. Only credentials, personal information and local file paths may be redacted. If a tool cannot export/store history, paste a complete copy of each conversation into a file and name the tool.
 
+## ChatGPT evidence manifest
+
+| Evidence | Public access check |
+| --- | --- |
+| [Work](https://chatgpt.com/share/6b1eba9f-1c80-83ec-b6b6-13f3cb1b7547) | Opened signed out. Shows the original managed implementation and the handoff to the local Codex CLI. |
+| [Continue event creation (2)](https://chatgpt.com/s/cx_6b1eba8a9ce881919097d217662b3c42) | Opened signed out. Shows additional Work implementation material and the M3 handoff. |
+| Incubyte Assessment Summary | The supplied share returned “Details could not be loaded.” A replacement public link or original export is pending. |
+
+The accessible Work text was checked for credential-bearing URLs, passwords in connection strings, tokens, private keys, email addresses, and local paths. The check found no credential pattern in the visible text. One shared view contains a home-relative checkout path and database console references. The shared views retain attachment placeholders. The original attachment contents could not be checked from these views.
+
 ## Remaining archive work for M8
 
-- Add the original ChatGPT conversation covering assessment analysis, framework selection, planning and the initial handoff, plus any follow-up ChatGPT conversations used for the assessment. These records were not available among the local exports.
+- Add a working share or original export of **Incubyte Assessment Summary**, which covers assessment planning, design decisions, milestone approvals and handoffs.
 - Reconcile the six checked-in Codex logs with any sessions started in other folders or clients. Capture any required records appended after collection.
 - Include any sessions from other AI tools used on the assessment. Preserve each local original and prepare a review copy for the submission with only the permitted redactions.
 - Verify the archive against the actual tools and conversations used, then ensure the files or approved share links are included in the final repository or verified bundle.

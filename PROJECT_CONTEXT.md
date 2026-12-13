@@ -311,3 +311,7 @@ Stop here for manual product acceptance before M6.
 - Verified the assessment against the local PDF, checked tracked documentation targets, and reused the accepted PostgreSQL, frontend, build and accessibility results. The project has one root commit dated 11 December 2026. No application or design files changed during M8 preparation.
 - Collected six locally saved Codex sessions in their original JSONL format. The review copies only redact permitted personal identifiers and local paths. The original ChatGPT planning/handoff export and any remaining assessment conversations are pending. The supplied PDF shows `[upload link]` as a placeholder and contains no upload URL.
 - A submission work copy excludes application-private Git refs, ignored environments, PostgreSQL data, dependency caches, the assessment PDF and untracked tooling. The bundle uses all project branch refs from that work copy. Local Git author metadata remains part of the preserved history.
+
+### ChatGPT share verification
+
+- Both supplied Work links rendered assessment implementation and M3 handoff material in a signed-out browser. A focused credential scan covered visible transcript text. Shared attachment placeholders could be seen, but original attachments were unavailable for inspection. The planning share returned “Details could not be loaded” on the original load and after refresh. A replacement share or original export is required before marking the archive complete. [Archive manifest](prompts/README.md#chatgpt-evidence-manifest)
