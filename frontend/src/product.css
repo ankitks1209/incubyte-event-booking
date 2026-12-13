@@ -30,3 +30,20 @@
   .ticket-stub { grid-template-columns: repeat(3, minmax(0, 1fr)); border-inline-start: 0; border-block-start: 1px dashed var(--control); }
   .landing-header { flex-wrap: wrap; gap: .25rem .8rem; }
 }
+
+@media (max-width: 600px) {
+  .listing:has(.category-artwork) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(5rem, 25vw, 7rem);
+    column-gap: .75rem;
+  }
+
+  .listing .category-artwork {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin: 0;
+  }
+
+  .listing :is(time, h3, p) { grid-column: 1; }
+  .listing-action { grid-column: 1 / -1; }
+}
