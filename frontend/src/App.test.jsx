@@ -176,7 +176,7 @@ it('serves the landing page to signed-out visitors without requesting private ev
 it('restores the protected destination, query and fragment after login', async () => {
   const path = '/discover?name=Quartet#results'
   const { user, fetcher } = start({ path })
-  await screen.findByRole('heading', { name: 'Sign in' })
+  await screen.findByRole('heading', { name: 'Welcome back' })
   expect(fetcher).not.toHaveBeenCalled()
   await fillCredentials(user)
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -202,4 +202,29 @@ it('takes users who sign in directly to authenticated discovery', async () => {
   const { user } = start({ path: '/login' })
   await login(user)
   expect(screen.getByTestId('route').textContent).toBe('/discover')
+})
+
+
+it('offers the locked landing links without authenticating or fetching events', async () => {
+  const { user, fetcher } = start({ path: '/' })
+  expect(screen.getByRole('heading', { name: "Your ticket to what's next." })).toBeDefined()
+  const posters = screen.getByRole('group', { name: 'Illustrations representing five event categories' })
+  expect(within(posters).getAllByRole('img')).toHaveLength(5)
+  await user.click(screen.getByRole('link', { name: /Explore events/ }))
+  await screen.findByRole('heading', { name: 'Welcome back' })
+  expect(fetcher).not.toHaveBeenCalled()
+  await login(user)
+  expect(screen.getByTestId('route').textContent).toBe('/discover')
+})
+
+it.each(['/login', '/register'])('toggles password visibility without submitting on %s', async (path) => {
+  const { user, fetcher } = start({ path })
+  const input = screen.getByLabelText('Password', { exact: true })
+  await user.type(input, password)
+  await user.click(screen.getByRole('button', { name: 'Show password' }))
+  expect(input.type).toBe('text')
+  expect(input.value).toBe(password)
+  await user.click(screen.getByRole('button', { name: 'Hide password' }))
+  expect(input.type).toBe('password')
+  expect(fetcher).not.toHaveBeenCalled()
 })
