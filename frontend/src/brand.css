@@ -1,0 +1,199 @@
+/* Locked M5.1 landing reference. Selectors are scoped away from discovery. */
+.landing-header, .landing, .landing-footer, .auth-layout {
+  --brand-rust: #9e381d;
+  --brand-line: #d8cdbe;
+  font: 16px var(--sans);
+}
+
+.landing-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px max(24px, 8vw);
+  border-bottom: 1px solid var(--brand-line);
+  gap: 16px;
+}
+
+.landing-header nav, .landing-footerline {
+  display: flex;
+  align-items: center;
+}
+
+.landing-header nav { gap: 24px; flex-wrap: wrap; }
+.landing-header nav > a:not(.brand-cta) { display: inline-flex; align-items: center; min-height: 44px; }
+
+.brand-wordmark {
+  width: fit-content;
+  font: bold 32px var(--serif);
+  letter-spacing: -1px;
+}
+
+.brand-wordmark span, .landing-hero h1 em { color: var(--brand-rust); }
+
+.brand-cta {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: .25em;
+  background: var(--brand-rust);
+  color: white;
+  padding: 12px 22px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.landing-header a:focus-visible,
+.landing a:focus-visible,
+.landing-footer a:focus-visible {
+  outline: 3px solid #78311e;
+  outline-offset: 4px;
+}
+
+.landing-hero { text-align: center; padding: 48px 20px 30px; overflow: hidden; }
+
+.landing h1, .landing h2, .landing h3, .landing-footer h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  text-wrap: wrap;
+}
+
+.landing h1 {
+  font-size: clamp(44px, 7vw, 100px);
+  line-height: .99;
+  letter-spacing: -.035em;
+  margin: 0 0 22px;
+}
+
+.landing-hero > p:not(.landing-categories) {
+  max-width: 500px;
+  margin: 0 auto 24px;
+  color: var(--muted);
+}
+
+.ticket-gallery {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 850px;
+  margin: 35px auto 0;
+  padding: 40px 25px 55px;
+  isolation: isolate;
+  perspective: 800px;
+}
+
+.ticket-poster {
+  width: 20%;
+  flex-shrink: 0;
+  position: relative;
+  transform: translateY(var(--y)) rotate(var(--r));
+  margin: 0 -3px;
+  transition: transform 450ms cubic-bezier(.2, .8, .2, 1);
+  /* Resting transform equals the last keyframe. Release it after entrance for hover. */
+  animation: et-enter 850ms cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: var(--delay);
+  transform-origin: center;
+}
+
+.ticket-poster svg { width: 100%; height: auto; display: block; }
+.ticket-poster:hover { transform: translateY(-20px) rotate(0) scale(1.1); z-index: 10; }
+
+@keyframes et-enter {
+  from { opacity: 0; transform: translateY(45px) rotate(0); }
+  to { opacity: 1; transform: translateY(var(--y)) rotate(var(--r)); }
+}
+
+.landing-categories {
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin: 0;
+}
+
+.landing-editorial {
+  border-top: 1px solid var(--brand-line);
+  padding: 48px max(24px, 8vw);
+}
+
+.landing h2, .landing-footer h2 {
+  font-size: clamp(30px, 4vw, 52px);
+  line-height: normal;
+  letter-spacing: normal;
+  margin: 0 0 24px;
+}
+
+.landing-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.landing-photo { aspect-ratio: 3 / 4; background: #e8d8c5; }
+.landing-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.landing-photo-grid article:first-child img { object-position: 52% center; }
+.landing h3 { font-size: 28px; line-height: normal; letter-spacing: normal; margin: 12px 0 2px; }
+.landing-photo-grid p { margin: 0; color: var(--muted); }
+
+.landing-footer {
+  background: var(--ink);
+  color: var(--ivory);
+  padding: 44px max(24px, 8vw);
+}
+
+.landing-footer .brand-cta { background: var(--ivory); color: var(--ink); }
+.landing-footer a:focus-visible { outline-color: var(--ivory); }
+
+.landing-footerline {
+  justify-content: space-between;
+  border-top: 1px solid #51463c;
+  margin-top: 32px;
+  padding-top: 22px;
+}
+
+.auth-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100svh;
+}
+
+.auth-panel {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  padding: 24px clamp(24px, 5vw, 80px);
+}
+
+.auth-content {
+  width: min(100%, 26rem);
+  margin-inline: auto;
+  padding-block: 40px;
+}
+
+.auth-content h1 { margin-bottom: 24px; font-weight: 400; }
+.auth-content form { margin-block: 16px 8px; }
+.auth-content form > .primary { width: 100%; }
+.auth-password { display: grid; gap: 4px; }
+.auth-password-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.auth-password-row button { min-width: 4.25rem; }
+.auth-photo { background: #392319 url('/brand/music.jpg') 52% center / cover no-repeat; }
+
+@media (max-width: 600px) {
+  .landing-header { padding: 14px 16px; }
+  .landing-header nav { gap: 10px; font-size: 13px; }
+  .landing-header .brand-cta { padding: 8px 10px; }
+  .brand-wordmark { font-size: 25px; }
+  .landing-hero { padding-top: 36px; }
+  .ticket-gallery { padding: 28px 12px 40px; margin-top: 20px; }
+  .ticket-poster { margin: 0 -1px; }
+  .landing-photo-grid { gap: 12px; }
+  .landing h3 { font-size: 23px; }
+  .landing-photo-grid p { font-size: 13px; }
+  .landing-categories { font-size: 10px; }
+  .auth-layout { grid-template-columns: 1fr; }
+  .auth-photo { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-poster { animation: none; transition: none; }
+  .ticket-poster:hover { transform: translateY(var(--y)) rotate(var(--r)); }
+}

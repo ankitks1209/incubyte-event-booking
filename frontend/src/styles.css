@@ -100,10 +100,7 @@ input::placeholder { color: var(--muted); }
 .result-count:not(:empty) { margin-bottom: .65rem; }
 .page { padding-block: 2rem 4rem; }
 .page > h1 { margin-bottom: 1.1rem; }
-.account, .flow { width: min(100% - 3rem, 34rem); margin-inline: auto; }
-.account { padding-block: clamp(2rem, 9vw, 6rem); }
-.account h1 { margin-bottom: 1.2rem; }
-.account .text-button { margin-top: .6rem; }
+.flow { width: min(100% - 3rem, 34rem); margin-inline: auto; }
 .flow > :is(h2, p), .flow .stack { margin-bottom: 1rem; }
 .flow input[type="number"], .editor input[name="seats"] { max-width: 12rem; }
 .stack { @apply grid gap-4; }
@@ -122,7 +119,7 @@ input::placeholder { color: var(--muted); }
   .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  .wrap, .account, .flow { width: calc(100% - 2rem); }
+  .wrap, .flow { width: calc(100% - 2rem); }
   .header-inner { gap: .35rem; flex-wrap: wrap; padding-block: .55rem; }
   .site-header nav { gap: 0 .8rem; }
   .site-header nav :is(a, button) { font-size: .92rem; }
