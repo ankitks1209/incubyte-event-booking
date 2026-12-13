@@ -46,3 +46,15 @@ All 11 API routes; durable PostgreSQL; required React customer/admin flows; book
 - Continue backend-first implementation.
 - Preserve mandatory TDD and AI co-authorship rules.
 
+
+## M5 execution checklist — approved
+
+- [x] Verify M4 history and branch ancestry. Build on a feature branch directly from `f4e6a77`. The M4 commits already follow `main`; final integration can fast-forward without squashing or rewriting history.
+- [ ] Add authenticated identity and JWT refresh endpoints through PostgreSQL-backed RED/GREEN tests.
+- [ ] Scaffold React/Vite/Tailwind, React Router and the local `/api` proxy. Test in-memory sessions and one coordinated refresh retry.
+- [ ] Verify registration, login, homepage and all search fields, including date and price ranges.
+- [ ] Verify ticket selection, booking confirmation, My Bookings and eligible cancellation. An ambiguous mutation failure requires checking current state before trying again.
+- [ ] Verify staff-only event creation, editing, deletion and seat increases.
+- [ ] Bundle and attribute the approved local hero photograph and fonts. Keep event facts sourced from the API.
+- [ ] Run frontend RED/GREEN and regression tests, production build, PostgreSQL backend and browser integration. Review 390, 768 and 1440 px, keyboard access, and Impeccable findings.
+- [ ] Record actual results, known limitations and Git evidence in README and project context. Stop before M6.

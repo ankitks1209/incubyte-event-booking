@@ -1,0 +1,35 @@
+# Evently design plan
+
+Proposed for M5 approval. Scope is the customer homepage. Impeccable mode is **Operate**. Eventbrite informs search prominence and scanability. Evently uses its own editorial composition and typography.
+
+## Hierarchy
+
+1. **Header.** Keep Evently branding and the existing account navigation.
+2. **Search.** Put visible “Event name” and “Venue” labels, their inputs, and one “Search” button directly below the header. Submit either field alone or both together. Keep the entered values visible when a category changes or a search fails.
+3. **Compact editorial hero.** Use “What’s on” as the page heading alongside one tightly cropped photograph of a real venue or audience. Keep the hero short, with search already available above and the results heading visible in the initial desktop viewport. The image is editorial atmosphere and carries no event claim.
+4. **Categories.** Use flat text controls above the results, starting with “All events.” Derive category labels from the unfiltered upcoming list, deduplicated case-insensitively, and send the selected label as the API’s exact category filter. Mark the selection with an underline and a programmatic pressed state.
+5. **Listings.** Use “Upcoming events” by default and “Search results” when filters are active. Set the date first in burnt orange, then the event title, local time, venue, price, and availability or booking action. Keep the event title and decision-making details easy to scan across columns. Use whitespace and alignment for grouping, with no outer card border or shadow. Booking actions enter the approved booking interface.
+
+## Type, colour, and spacing
+
+- **Type.** Proposed pairing is Baskervville for the homepage heading and event titles, and Source Sans 3 for navigation, search, and metadata. Use a system serif and system sans as fallbacks. Aim for a 36–56 px page heading, 22–26 px event titles, and 16 px body text. Reserve serif styling for headings so controls and dates scan quickly.
+- **Colour.** Warm ivory `#F8F1E7` for the page, ink `#272019` for primary text, muted ink `#66584E` for metadata, and burnt orange `#9E381D` for the main action and date emphasis. Use `#78311E` for focus and `#8A786A` where a control boundary needs contrast. The proposed orange and both text colours meet 4.5:1 against ivory.
+- **Spacing.** Use a 4 px base with 8, 16, 24, 32, and 48 px steps. Share the main left edge across search, hero, category navigation, and results. Use a three-column grid on wide screens, two on medium screens, and one on phones. Stack search fields on narrow screens and let categories wrap. Long titles and venues wrap without hiding prices or actions.
+- **Surfaces.** Use flat fills and minimal rounding on controls. Leave out gradients, glass effects, decorative badges, and nested cards.
+
+## Imagery
+
+Use one licensed hero photograph, bundled locally and optimized for web delivery. Record its origin and license with the asset when selected. Use a crop that stays legible alongside the heading and shrink it on mobile so it does not push discovery out of view. Use empty alt text when it is purely atmospheric.
+
+Keep listings text-led. Where useful, add small, locally bundled illustrations based on the API category. Treat them as decorative and keep the category legible in text. Unknown categories and unavailable artwork use the plain listing layout. The page must remain usable before artwork is ready. No image fields, remote image URLs, or stock photos presented as specific events.
+
+## Behavior and states
+
+- On entry, request `GET /api/events`. Submitted name, venue, and category filters use `GET /api/events/search` with only populated fields. The two search inputs apply together as AND filters. Clearing filters returns to the upcoming list. Existing authenticated access applies.
+- Render names, dates, venues, prices, and availability from the current response. Display times in the visitor’s local timezone. A zero-seat event reads “Sold out.” If a visible event reaches its start time, show “Started” and remove the booking action. The booking API remains authoritative when inventory changes between browsing and booking.
+- Preserve the form through loading, empty results, and errors. Announce result updates in a polite live region without moving keyboard focus. Provide “Clear filters” for no matches, separate copy when no upcoming events exist, a retry action for failed loads, and the existing sign-in flow for an expired session.
+- Use semantic landmarks, labelled form controls, keyboard-operable category buttons, and visible focus. Use text for state alongside colour, keep action targets at least 44 px tall, and avoid motion that delays reading or interaction.
+
+## Build acceptance after approval
+
+Check the homepage at 390, 768, and 1440 px with real API responses and a keyboard. Verify search is directly below the header, search and category filters combine correctly, long content wraps, every availability state reads clearly, and loading or missing artwork never blocks browsing. Confirm that the homepage hands off to the approved booking interface and that the administrator workspace is outside the redesign.
