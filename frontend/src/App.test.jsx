@@ -176,7 +176,7 @@ it('serves the landing page to signed-out visitors without requesting private ev
 it('restores the protected destination, query and fragment after login', async () => {
   const path = '/discover?name=Quartet#results'
   const { user, fetcher } = start({ path })
-  await screen.findByRole('heading', { name: 'Welcome back' })
+  await screen.findByRole('heading', { name: 'Welcome back.' })
   expect(fetcher).not.toHaveBeenCalled()
   await fillCredentials(user)
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -211,7 +211,7 @@ it('offers the locked landing links without authenticating or fetching events', 
   const posters = screen.getByRole('group', { name: 'Illustrations representing five event categories' })
   expect(within(posters).getAllByRole('img')).toHaveLength(5)
   await user.click(screen.getByRole('link', { name: /Explore events/ }))
-  await screen.findByRole('heading', { name: 'Welcome back' })
+  await screen.findByRole('heading', { name: 'Welcome back.' })
   expect(fetcher).not.toHaveBeenCalled()
   await login(user)
   expect(screen.getByTestId('route').textContent).toBe('/discover')
@@ -227,4 +227,56 @@ it.each(['/login', '/register'])('toggles password visibility without submitting
   await user.click(screen.getByRole('button', { name: 'Hide password' }))
   expect(input.type).toBe('password')
   expect(fetcher).not.toHaveBeenCalled()
+})
+
+
+it('links every landing ticket, category label and photograph to its approved filter', () => {
+  start({ path: '/' })
+  const gallery = screen.getByRole('group', { name: 'Illustrations representing five event categories' })
+  const categories = screen.getByRole('navigation', { name: 'Event categories' })
+  for (const [ticket, label, category] of [
+    ['CULTURE', 'CULTURE', 'Culture'],
+    ['SPORT', 'SPORT', 'Sports'],
+    ['LIVE', 'MUSIC', 'Music'],
+    ['TECH', 'TECH', 'Technology'],
+    ['COMEDY', 'COMEDY', 'Comedy'],
+  ]) {
+    const href = `/discover?category=${category}`
+    expect(within(gallery).getByRole('link', { name: new RegExp(`^${ticket} ticket`) }).getAttribute('href')).toBe(href)
+    expect(within(categories).getByRole('link', { name: label }).getAttribute('href')).toBe(href)
+  }
+  for (const [title, category] of [['Listen.', 'Music'], ['Play.', 'Sports'], ['Discover.', 'Culture']]) {
+    expect(screen.getByRole('link', { name: (name) => name.startsWith(title) }).getAttribute('href'))
+      .toBe(`/discover?category=${category}`)
+  }
+})
+
+it('preserves a keyboard-activated ticket filter through login', async () => {
+  const { user, fetcher } = start({ path: '/', records: [{ ...event, category: 'music' }] })
+  const ticket = screen.getByRole('link', { name: /^LIVE ticket/ })
+  ticket.focus()
+  await user.keyboard('{Enter}')
+  await screen.findByRole('heading', { name: 'Welcome back.' })
+  expect(fetcher).not.toHaveBeenCalled()
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('heading', { name: 'Search results' })
+  expect(screen.getByTestId('route').textContent).toBe('/discover?category=Music')
+  expect((await screen.findByRole('button', { name: 'music' })).getAttribute('aria-pressed')).toBe('true')
+  expect(fetcher.mock.calls.some(([url]) => url === '/api/events/search?category=Music')).toBe(true)
+})
+
+it('preserves the category from a photo shortcut through registration and login', async () => {
+  const { user, fetcher } = start({ path: '/' })
+  await user.click(screen.getByRole('link', { name: /Play\. Sport/ }))
+  await user.click(screen.getByRole('link', { name: 'Create an account' }))
+  await screen.findByRole('heading', { name: 'Make your next plan.' })
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  await screen.findByText('Account created. Sign in to continue.')
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('heading', { name: 'Search results' })
+  expect(screen.getByTestId('route').textContent).toBe('/discover?category=Sports')
+  expect(fetcher.mock.calls.some(([url]) => url === '/api/events/search?category=Sports')).toBe(true)
 })
