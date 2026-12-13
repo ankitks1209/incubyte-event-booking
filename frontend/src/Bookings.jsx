@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useSession } from './session'
 import {
-  ErrorNotice, eventDate, eventTime, hasStarted, isUncertain, money, useClock, useResource,
+  ErrorNotice, estimatedTotal, eventDate, eventTime, hasStarted, isUncertain, money, useClock, useResource,
 } from './shared'
 
 function EventDetails({ event }) {
@@ -11,6 +11,7 @@ function EventDetails({ event }) {
 
 export function BookEvent() {
   const { id } = useParams()
+  const { state } = useLocation()
   const { api } = useSession()
   const events = useResource('/api/events')
   const event = events.data?.find((item) => String(item.id) === id)
@@ -21,8 +22,20 @@ export function BookEvent() {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
+  const reviewHeading = useRef(null)
+  const confirmationHeading = useRef(null)
+  useEffect(() => {
+    if (result) confirmationHeading.current?.focus()
+    else if (step === 'review') reviewHeading.current?.focus()
+  }, [step, result])
+
   async function confirm() {
-    if (busy || !event || hasStarted(event)) return
+    if (busy || !event) return
+    if (hasStarted(event)) {
+      setError('This event has started.')
+      events.reload()
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -42,7 +55,7 @@ export function BookEvent() {
   }
 
   if (result) return <section className="wrap page flow">
-    <h1>Booking confirmed</h1>
+    <h1 ref={confirmationHeading} tabIndex={-1}>Booking confirmed</h1>
     <h2>{result.event.name}</h2>
     <EventDetails event={result.event} />
     <p>{result.ticket_count} {result.ticket_count === 1 ? 'ticket' : 'tickets'} · {money(result.total_price)}</p>
@@ -50,7 +63,7 @@ export function BookEvent() {
   </section>
 
   return <section className="wrap page flow">
-    <Link className="text-button" to="/">Back to events</Link>
+    <Link className="text-button" to={state?.returnTo || "/"}>Back to events</Link>
     <h1>{event?.name || 'Book tickets'}</h1>
     <ErrorNotice error={error} />
     {step === 'uncertain' ? <Link className="button" to="/bookings">Check My Bookings</Link> : <>
@@ -61,8 +74,8 @@ export function BookEvent() {
       {event && (hasStarted(event, now) || event.available_seats === 0)
         ? <p>{hasStarted(event, now) ? 'This event has started.' : 'This event is sold out.'}</p>
         : event && (step === 'review' ? <div className="stack">
-          <h2>Review booking</h2>
-          <p>{tickets} {tickets === '1' ? 'ticket' : 'tickets'} · {money(Number(event.ticket_price) * Number(tickets))}</p>
+          <h2 ref={reviewHeading} tabIndex={-1}>Review booking</h2>
+          <p>{tickets} {tickets === '1' ? 'ticket' : 'tickets'} · Estimated total {estimatedTotal(event.ticket_price, tickets)}</p>
           <div className="actions">
             <button className="button primary" disabled={busy} onClick={confirm}>{busy ? 'Confirming…' : 'Confirm booking'}</button>
             <button className="button" disabled={busy} onClick={() => setStep('select')}>Change quantity</button>
@@ -89,6 +102,8 @@ export function MyBookings() {
   const [uncertain, setUncertain] = useState(null)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
+  const cancelButton = useRef(null)
+  useEffect(() => { if (selected !== null) cancelButton.current?.focus() }, [selected])
 
   async function cancel(booking) {
     if (busy || hasStarted(booking.event)) return
@@ -133,7 +148,7 @@ export function MyBookings() {
             <EventDetails event={booking.event} />
             <p>{booking.ticket_count} {booking.ticket_count === 1 ? 'ticket' : 'tickets'} · {money(booking.total_price)} · <strong>{cancelled ? 'Cancelled' : 'Confirmed'}</strong></p>
             {eligible && uncertain !== booking.id && (selected === booking.id ? <div className="actions">
-              <button className="button primary" disabled={busy} onClick={() => cancel(booking)}>Confirm cancellation</button>
+              <button ref={cancelButton} className="button primary" disabled={busy} onClick={() => cancel(booking)}>Confirm cancellation</button>
               <button className="button" disabled={busy} onClick={() => setSelected(null)}>Keep booking</button>
             </div> : <button className="text-button" disabled={busy} onClick={() => setSelected(booking.id)}>Cancel booking</button>)}
           </article>

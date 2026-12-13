@@ -41,7 +41,12 @@ const priceFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency
 
 export const eventDate = (value) => dateFormat.format(new Date(value))
 export const eventTime = (value) => timeFormat.format(new Date(value))
-export const money = (value) => priceFormat.format(Number(value))
+export const money = (value) => priceFormat.format(value)
+
+export function estimatedTotal(unitPrice, tickets) {
+  const cents = BigInt(unitPrice.replace('.', '')) * BigInt(tickets)
+  return money(`${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`)
+}
 export const hasStarted = (event, now = Date.now()) => Date.parse(event.starts_at) <= now
 export const isUncertain = (error) => !error.status || error.status >= 500
 
