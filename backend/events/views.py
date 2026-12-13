@@ -10,6 +10,8 @@ from rest_framework.generics import (
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
+from bookings.models import Booking
+
 from .models import Event
 from .serializers import (
     MAX_EVENT_SEATS,
@@ -82,6 +84,11 @@ class EventDetailView(LockedEventView):
     @transaction.atomic
     def delete(self, request, pk):
         event = self.get_locked_event(pk)
+        if event.bookings.filter(status=Booking.Status.CONFIRMED).exists():
+            return Response(
+                {"detail": "This event has confirmed bookings."},
+                status=status.HTTP_409_CONFLICT,
+            )
         event.is_deleted = True
         event.save(update_fields=["is_deleted", "updated_at"])
         return Response(status=status.HTTP_204_NO_CONTENT)
