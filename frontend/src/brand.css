@@ -95,6 +95,7 @@
   transform-origin: center;
 }
 
+.ticket-poster:focus-visible { z-index: 11; }
 .ticket-poster svg { width: 100%; height: auto; display: block; }
 .ticket-poster:hover { transform: translateY(-20px) rotate(0) scale(1.1); z-index: 10; }
 
@@ -109,6 +110,11 @@
   color: var(--muted);
   margin: 0;
 }
+
+.landing-categories a { position: relative; }
+.landing-categories a::after { content: ""; position: absolute; inset: -14px -3px; }
+.landing-categories a:hover, .landing-photo-link:hover h3 { text-decoration: underline; }
+.landing-photo-link { display: block; }
 
 .landing-editorial {
   border-top: 1px solid var(--brand-line);
@@ -173,9 +179,63 @@
 .auth-content form { margin-block: 16px 8px; }
 .auth-content form > .primary { width: 100%; }
 .auth-password { display: grid; gap: 4px; }
-.auth-password-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.auth-password-row button { min-width: 4.25rem; }
-.auth-photo { background: #392319 url('/brand/music.jpg') 52% center / cover no-repeat; }
+.auth-description { color: var(--muted); }
+.auth-password-row { position: relative; }
+.auth-password-row input { padding-inline-end: 5rem; }
+.auth-password-toggle {
+  position: absolute;
+  inset: 0 2px 0 auto;
+  min-width: 4.25rem;
+  color: var(--brand-rust);
+  font-weight: 650;
+}
+.auth-password-toggle:hover { text-decoration: underline; }
+.auth-password-toggle:focus-visible { outline-offset: -4px; }
+
+.auth-brand {
+  min-width: 0;
+  color: #f8f1e7;
+  padding: clamp(24px, 5vw, 72px);
+}
+
+.auth-brand-login {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: clamp(1.1rem, 3vw, 2.5rem);
+  background: #344b3e;
+}
+
+.auth-ticket-stack {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 28rem);
+  aspect-ratio: 1 / 1.12;
+}
+
+.auth-ticket-stack > div { position: absolute; width: 43%; }
+.auth-ticket-stack svg { display: block; width: 100%; height: auto; }
+.auth-ticket-culture { top: 8%; left: 12%; transform: rotate(-14deg); }
+.auth-ticket-live { top: 10%; right: 10%; transform: rotate(12deg); z-index: 1; }
+.auth-brand-login p { font: 400 clamp(1.45rem, 3vw, 2.6rem)/1.1 var(--serif); }
+
+.auth-brand-register {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  background: #9e381d;
+}
+
+.auth-brand-mark { font-weight: 700; letter-spacing: .2em; }
+.auth-brand-statement {
+  align-self: center;
+  font: 400 clamp(3.25rem, 7vw, 7rem)/.92 var(--serif);
+  letter-spacing: -.035em;
+}
+.auth-brand-statement span, .auth-brand-statement em { display: block; }
+.auth-brand-statement em { color: #d8ac72; }
+.auth-perforation { border-top: 1px dashed #d8ac72; padding-top: 1.1rem; }
+.auth-perforation svg { width: min(100%, 9rem); height: auto; }
 
 @media (max-width: 600px) {
   .landing-header { padding: 14px 16px; }
@@ -190,7 +250,8 @@
   .landing-photo-grid p { font-size: 13px; }
   .landing-categories { font-size: 10px; }
   .auth-layout { grid-template-columns: 1fr; }
-  .auth-photo { display: none; }
+  .auth-brand { padding: 2rem 1.5rem; }
+  .auth-ticket-stack { width: min(100%, 18rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {

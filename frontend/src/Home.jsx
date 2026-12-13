@@ -97,7 +97,7 @@ export function Home() {
     <section id="results" className="wrap results" aria-labelledby="results-title">
       {categories.length > 0 && <nav className="categories" aria-label="Event categories">
         {['', ...categories].map((label) => <button key={label} type="button"
-          aria-pressed={label === category} onClick={() => selectCategory(label)}>{label || 'All events'}</button>)}
+          aria-pressed={label.toLowerCase() === category.toLowerCase()} onClick={() => selectCategory(label)}>{label || 'All events'}</button>)}
       </nav>}
       <div className="section-heading">
         <h2 id="results-title">{params.size ? 'Search results' : 'Upcoming events'}</h2>

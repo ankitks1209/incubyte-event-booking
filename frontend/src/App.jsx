@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Admin } from './Admin'
+import { AuthBrandPanel } from './AuthBrandPanel'
 import { BookEvent, MyBookings } from './Bookings'
 import { Home } from './Home'
 import { Landing, LandingFooter, LandingHeader } from './Landing'
@@ -43,7 +44,8 @@ function AccountForm({ register = false }) {
     <div className="auth-panel">
       <Link className="brand-wordmark" to="/" aria-label="Evently home">Evently<span>.</span></Link>
       <div className="auth-content">
-        <h1 id="auth-heading">{register ? 'Create an account' : 'Welcome back'}</h1>
+        <h1 id="auth-heading">{register ? 'Make your next plan.' : 'Welcome back.'}</h1>
+        {register && <p className="auth-description">Create an Evently account to explore events and book tickets.</p>}
         {!register && location.state?.registered && <p role="status">Account created. Sign in to continue.</p>}
         {!register && expired && <p role="status">Your session expired. Sign in to continue.</p>}
         <form className="stack" onSubmit={submit}>
@@ -53,7 +55,7 @@ function AccountForm({ register = false }) {
             <div className="auth-password-row">
               <input id="account-password" name="password" type={showPassword ? 'text' : 'password'}
                 autoComplete={register ? 'new-password' : 'current-password'} required />
-              <button type="button" className="button" aria-controls="account-password"
+              <button type="button" className="auth-password-toggle" aria-controls="account-password"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((visible) => !visible)}>
                 {showPassword ? 'Hide' : 'Show'}
@@ -68,7 +70,7 @@ function AccountForm({ register = false }) {
         </Link>
       </div>
     </div>
-    <div className="auth-photo" aria-hidden="true" />
+    <AuthBrandPanel register={register} />
   </section>
 }
 
