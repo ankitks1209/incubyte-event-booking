@@ -276,3 +276,8 @@ M5.1 is complete locally. M6 has not started.
 - The organizer workspace uses the upcoming-event API, and booking details use the current event list. No new endpoints, migrations, dependencies, payment, or tenancy were introduced.
 
 Stop here for manual product acceptance before M6.
+
+### Discovery filter refinement
+
+- Checkpoint `95f6b6e` is preserved. RED `564fc02` reproduced two missing toolbar interactions. GREEN `b3bea8f` added date and price popovers with URL-backed applied values, range validation, clear actions, and Escape focus restoration. Date presets send inclusive UTC date bounds through the existing search API.
+- `npm test` passed 26 frontend tests, `npm run build` passed, and `./scripts/test-local -q` passed 145 backend tests and 10 subtests with the existing settings warning. Chrome verified applying and clearing filters against Django and isolated PostgreSQL at 390, 768 and 1440 px. Axe reported zero violations across 21 tested views, including both popovers at each width. The populated discovery screenshots were refreshed. [README](README.md)

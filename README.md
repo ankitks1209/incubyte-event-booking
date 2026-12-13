@@ -168,7 +168,7 @@ Chrome also reviewed the [768 px landing](docs/screenshots/m51-landing-768.jpg),
 - [Discovery at 390 px](docs/screenshots/m52-discovery-390.jpg), [768 px](docs/screenshots/m52-discovery-768.jpg), and [1440 px](docs/screenshots/m52-discovery-1440.jpg)
 - [Event details](docs/screenshots/m52-event-details-1440.jpg) · [Booking confirmation](docs/screenshots/m52-booking-confirmation-1440.jpg) · [My Bookings](docs/screenshots/m52-my-bookings-1440.jpg) · [Organizer workspace](docs/screenshots/m52-organizer-1440.jpg)
 
-The final suite passed 24 frontend tests, the Vite build, and 145 backend tests plus 10 subtests. Chrome verified customer and organizer workflows against isolated PostgreSQL, and axe reported zero violations across 15 tested views. The demo seed was also run against verified local development and its second run skipped all 15 records.
+The final suite passed 26 frontend tests, the Vite build, and 145 backend tests plus 10 subtests. Chrome verified customer and organizer workflows and the discovery date and price toolbar against isolated PostgreSQL. The demo seed was also run against verified local development and its second run skipped all 15 records.
 
 ## Backend test report
 
@@ -191,4 +191,4 @@ During M5, Codex helped plan the search-first design, write failing API and UI t
 
 During M5.1, Codex ported the supplied Evently source to React, added routing and password-control tests, and compared Chrome renders and ticket behavior against the reference.
 
-During M5.2, Codex helped implement and test the guarded demo catalogue and the customer and organizer journeys, then verified them against PostgreSQL in Chrome.
+During M5.2, Codex helped implement and test the guarded demo catalogue, customer and organizer journeys, and discovery filter toolbar, then verified them against PostgreSQL in Chrome.
