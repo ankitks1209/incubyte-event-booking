@@ -94,7 +94,7 @@ export function Home() {
       <img src="/concert-crowd.jpg" width="1200" height="800" alt="" fetchPriority="high" />
     </section>
 
-    <section className="wrap results" aria-labelledby="results-title">
+    <section id="results" className="wrap results" aria-labelledby="results-title">
       {categories.length > 0 && <nav className="categories" aria-label="Event categories">
         {['', ...categories].map((label) => <button key={label} type="button"
           aria-pressed={label === category} onClick={() => selectCategory(label)}>{label || 'All events'}</button>)}

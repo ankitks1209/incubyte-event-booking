@@ -12,7 +12,7 @@ function AccountForm({ register = false }) {
   const location = useLocation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const next = location.state?.from || '/'
+  const next = location.state?.from || '/discover'
 
   if (user) return <Navigate to={next} replace />
 
@@ -55,13 +55,20 @@ function AccountForm({ register = false }) {
 
 function RequireAccount({ children, staff = false }) {
   const { user } = useSession()
-  const { pathname } = useLocation()
-  if (!user) return <Navigate to="/login" replace state={{ from: pathname }} />
+  const { pathname, search, hash } = useLocation()
+  if (!user) return <Navigate to="/login" replace state={{ from: pathname + search + hash }} />
   if (staff && !user.is_staff) return <section className="wrap page">
     <h1>Staff access required</h1>
-    <Link className="text-button" to="/">Browse events</Link>
+    <Link className="text-button" to="/discover">Browse events</Link>
   </section>
   return children
+}
+
+function Landing() {
+  return <section className="wrap page">
+    <h1>Evently</h1>
+    <Link className="text-button" to="/discover">Browse events</Link>
+  </section>
 }
 
 function Shell() {
@@ -75,7 +82,7 @@ function Shell() {
       <div className="wrap header-inner">
         <Link to="/" className="wordmark" aria-label="Evently home">Evently<span>.</span></Link>
         {user && <nav aria-label="Primary">
-          <NavLink to="/" end>Events</NavLink>
+          <NavLink to="/discover" end>Events</NavLink>
           <NavLink to="/bookings">My Bookings</NavLink>
           {user.is_staff && <NavLink to="/admin">Admin</NavLink>}
           <button type="button" onClick={signOut}>Sign out</button>
@@ -86,11 +93,12 @@ function Shell() {
       <Routes>
         <Route path="/login" element={<AccountForm key="login" />} />
         <Route path="/register" element={<AccountForm key="register" register />} />
-        <Route path="/" element={<RequireAccount><Home /></RequireAccount>} />
+        <Route path="/" element={<Landing />} />
+        <Route path="/discover" element={<RequireAccount><Home /></RequireAccount>} />
         <Route path="/events/:id/book" element={<RequireAccount><BookEvent /></RequireAccount>} />
         <Route path="/bookings" element={<RequireAccount><MyBookings /></RequireAccount>} />
         <Route path="/admin" element={<RequireAccount staff><Admin /></RequireAccount>} />
-        <Route path="*" element={<section className="wrap page"><h1>Page not found</h1><Link to="/">Browse events</Link></section>} />
+        <Route path="*" element={<section className="wrap page"><h1>Page not found</h1><Link to="/discover">Browse events</Link></section>} />
       </Routes>
     </main>
   </>

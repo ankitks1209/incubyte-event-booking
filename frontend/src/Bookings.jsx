@@ -63,7 +63,7 @@ export function BookEvent() {
   </section>
 
   return <section className="wrap page flow">
-    <Link className="text-button" to={state?.returnTo || "/"}>Back to events</Link>
+    <Link className="text-button" to={state?.returnTo || "/discover"}>Back to events</Link>
     <h1>{event?.name || 'Book tickets'}</h1>
     <ErrorNotice error={error} />
     {step === 'uncertain' ? <Link className="button" to="/bookings">Check My Bookings</Link> : <>
@@ -137,7 +137,7 @@ export function MyBookings() {
     {notice && <p className="notice" role="status">{notice}</p>}
     {bookings.loading && <p role="status">Loading bookings…</p>}
     <ErrorNotice error={bookings.error} retry={bookings.reload} />
-    {bookings.data?.length === 0 && <p>You have no bookings yet. <Link className="text-button" to="/">Browse events</Link></p>}
+    {bookings.data?.length === 0 && <p>You have no bookings yet. <Link className="text-button" to="/discover">Browse events</Link></p>}
     <ul className="records">
       {bookings.data?.map((booking) => {
         const cancelled = booking.status === 'cancelled'
