@@ -26,8 +26,8 @@ function RouteProbe() {
   return <output hidden data-testid="route">{pathname + search + hash}</output>
 }
 
-function start({ staff = false, records = [event], failBooking = false, path = '/discover' } = {}) {
-  let bookings = []
+function start({ staff = false, records = [event], failBooking = false, path = '/discover', initialBookings = [] } = {}) {
+  let bookings = initialBookings
   let events = records
   const fetcher = vi.fn(async (url, { method, body }) => {
     const { pathname } = new URL(url, 'http://evently.local')
@@ -121,7 +121,8 @@ it('reviews a booking, confirms once, then cancels through My Bookings', async (
   await user.click(screen.getByRole('link', { name: 'View my bookings' }))
   await user.click(await screen.findByRole('button', { name: 'Cancel booking' }))
   await user.click(screen.getByRole('button', { name: 'Confirm cancellation' }))
-  await screen.findByText('Cancelled')
+  const cancelled = await screen.findByRole('article', { name: event.name })
+  await within(cancelled).findByText('Cancelled')
   expect(screen.queryByRole('button', { name: 'Cancel booking' })).toBeNull()
 })
 
@@ -279,4 +280,61 @@ it('preserves the category from a photo shortcut through registration and login'
   await screen.findByRole('heading', { name: 'Search results' })
   expect(screen.getByTestId('route').textContent).toBe('/discover?category=Sports')
   expect(fetcher.mock.calls.some(([url]) => url === '/api/events/search?category=Sports')).toBe(true)
+})
+
+
+it('opens details for a sold-out event without offering booking', async () => {
+  const { user } = start({ records: [{ ...event, available_seats: 0 }] })
+  await login(user)
+  expect(document.querySelector('img[src="/concert-crowd.jpg"]')).toBeNull()
+  await user.click(await screen.findByRole('link', { name: 'View details for Friday Quartet' }))
+  await screen.findByRole('heading', { name: 'Friday Quartet' })
+  expect(screen.getByText('This event is sold out.')).toBeDefined()
+  expect(screen.queryByLabelText('Tickets')).toBeNull()
+})
+
+it('groups bookings by eligibility and displays their stored totals', async () => {
+  const { user } = start({
+    initialBookings: [
+      booked,
+      { ...booked, id: 8, event: { ...event, name: 'Yesterday at the Hall', starts_at: '2020-01-01T12:00:00Z' } },
+      { ...booked, id: 9, event: { ...event, name: 'Cancelled Matinee' }, status: 'cancelled' },
+    ],
+  })
+  await login(user)
+  await user.click(screen.getByRole('link', { name: 'My Bookings' }))
+  const upcoming = await screen.findByRole('article', { name: event.name })
+  expect(within(upcoming).getByText(/20\.00/)).toBeDefined()
+  expect(within(upcoming).getByRole('button', { name: 'Cancel booking' })).toBeDefined()
+  await user.click(screen.getByRole('button', { name: 'Past' }))
+  const past = await screen.findByRole('article', { name: 'Yesterday at the Hall' })
+  expect(within(past).queryByRole('button', { name: 'Cancel booking' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Cancelled' }))
+  const cancelled = await screen.findByRole('article', { name: 'Cancelled Matinee' })
+  expect(within(cancelled).getByText('Cancelled')).toBeDefined()
+  expect(within(cancelled).queryByRole('button', { name: 'Cancel booking' })).toBeNull()
+})
+
+it('provides an Explore events action for empty booking history', async () => {
+  const { user } = start()
+  await login(user)
+  await user.click(screen.getByRole('link', { name: 'My Bookings' }))
+  const link = await screen.findByRole('link', { name: 'Explore events' })
+  expect(link.getAttribute('href')).toBe('/discover')
+})
+
+it.each([true, false])('uses organizer sign-in and preserves role authorization for staff=%s', async (staff) => {
+  const { user } = start({ staff, path: '/' })
+  await user.click(screen.getByRole('link', { name: 'Organize an event' }))
+  await screen.findByRole('heading', { name: 'Organizer sign-in' })
+  expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull()
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  if (staff) {
+    await screen.findByRole('heading', { name: 'Manage events' })
+    expect(screen.getByRole('link', { name: 'Customer view' }).getAttribute('href')).toBe('/discover')
+  } else {
+    await screen.findByRole('heading', { name: 'Staff access required' })
+    expect(screen.queryByRole('button', { name: 'Create event' })).toBeNull()
+  }
 })
