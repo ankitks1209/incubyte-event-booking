@@ -141,6 +141,18 @@ Invalid input returns `400` with field errors. Missing or deleted events and mis
 - A headless Chrome run against Vite preview, Django, and disposable PostgreSQL exercised registration, login and expiring access-token refresh, combined search filters, filter restoration, booking, cancellation, staff route protection, and all four staff mutations.
 - The homepage was reviewed at [390 px](docs/screenshots/evently-390.png), [768 px](docs/screenshots/evently-768.png), and [1440 px](docs/screenshots/evently-1440.png) with events seeded into the test database. The browser run verified keyboard focus and zero axe WCAG 2.1 AA violations in the six captured states. See [asset credits](frontend/ASSETS.md).
 
+### M5.1 landing and account screens
+
+The public root introduces Evently without fetching protected event data. Sign-in and registration lead to the original protected destination, or to `/discover` when opened directly. The five-ticket fan uses the supplied SVG artwork and CSS motion with a reduced-motion alternative. [Photography and artwork credits](frontend/ASSETS.md)
+
+| Screen | Mobile | Desktop |
+| --- | --- | --- |
+| Landing | [390 px](docs/screenshots/m51-landing-390.jpg) | [1440 px](docs/screenshots/m51-landing-1440.jpg) |
+| Sign in | [390 px](docs/screenshots/m51-login-390.jpg) | [1440 px](docs/screenshots/m51-login-1440.jpg) |
+| Registration | [390 px](docs/screenshots/m51-register-390.jpg) | [1440 px](docs/screenshots/m51-register-1440.jpg) |
+
+Chrome also reviewed the [768 px landing](docs/screenshots/m51-landing-768.jpg), verified SVG geometry and reduced motion, and reran the end-to-end M5 workflow. The M5.1 frontend suite passed 16 tests and the Vite production build. Axe reported no violations across nine tested landing and account views.
+
 ## Backend test report
 
 - The M5 regression, `./scripts/test-local -q`, passed 142 tests and 10 subtests on isolated PostgreSQL with one existing settings-reload warning.
@@ -159,3 +171,5 @@ During M3, Codex helped turn the event API requirements into PostgreSQL-backed t
 During M4, Codex helped specify and implement booking and cancellation through RED/GREEN tests. It used separate PostgreSQL connections to verify which requests were blocked on the event lock and checked that failed writes rolled back both sides of the transaction. The capacity regression showed that a seat increment could exhaust the room needed for later cancellation, so confirmed tickets now count toward the limit.
 
 During M5, Codex helped plan the search-first design, write failing API and UI tests, implement the session and interface flows, and verify them through Chrome against the real backend. The browser audit found a mismatch between booking link text and accessible names. The fix was covered by a frontend regression test and verified by an axe rerun.
+
+During M5.1, Codex ported the supplied Evently source to React, added routing and password-control tests, and compared Chrome renders and ticket behavior against the reference.

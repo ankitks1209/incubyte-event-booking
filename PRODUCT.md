@@ -14,13 +14,13 @@ web
 
 ## Product Purpose
 
-Evently helps people find upcoming events, choose tickets, and manage their bookings. On the homepage, success means a customer can search or scan upcoming events, understand whether an event can be booked, and reach the existing booking interface.
+Evently helps people find upcoming events, choose tickets, and manage their bookings. In authenticated discovery, success means a customer can search or scan upcoming events, understand whether an event can be booked, and reach the existing booking interface.
 
 ## Capabilities and Constraints
 
 - Discovery uses the authenticated Django event list and search APIs. All displayed event names, dates, venues, categories, prices, and availability come from those APIs. The server decides whether a booking or cancellation is eligible.
-- Preserve the approved search-first homepage layout, Evently branding, booking interface, and administrator workspace. This design change applies only to the customer homepage.
-- The homepage may use one licensed, locally bundled editorial photograph and restrained category illustrations. Illustrations represent categories. There is no event-image field, and the design requires neither a database change nor a remote image service.
+- Preserve the approved search-first homepage layout, Evently branding, booking interface, and administrator workspace. Keep authenticated discovery separate from the public landing and account screens.
+- The discovery page uses one licensed, locally bundled editorial photograph and restrained category illustrations. Illustrations represent categories. There is no event-image field, and the design requires neither a database change nor a remote image service.
 - Current API, account, and session behavior is documented in [README.md](README.md) and [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ## Brand Commitments
@@ -40,4 +40,4 @@ Support mobile and desktop browsing, keyboard operation, visible focus, assistiv
 
 ## Public entry
 
-The public landing page lives at `/`. Event discovery and live event data remain behind authentication at `/discover`. Sign-in and registration retain the intended destination, including search filters and fragments. The brand experience introduces Evently while discovery, booking, and staff workflows retain their existing behavior.
+The public landing page lives at `/`. Event discovery and live event data remain behind authentication at `/discover`. Sign-in and registration retain the intended destination, including search filters and fragments. The brand experience introduces Evently while discovery, booking, and staff workflows retain their existing behavior. Landing photography illustrates categories and makes no claim about current listings.

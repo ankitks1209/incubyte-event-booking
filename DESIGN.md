@@ -37,4 +37,8 @@ Check the homepage at 390, 768, and 1440 px with real API responses and a keyboa
 
 ## M5.1 public landing and authentication
 
-Experience Gallery × Ticket Club is the locked direction for the public root and editorial split-screen authentication. The supplied reference code will govern the exact headline, type, palette, five-ticket artwork, entrance and hover timing, lower editorial photography, and dark footer. The responsive and reduced-motion variations must preserve the approved composition and expose the same actions. Routing is implemented. Visual fidelity review awaits the reference source.
+The public root implements the supplied `evently-reference/index.html`, `style.css`, and `tickets.js` composition. It uses Baskervville and Source Sans 3, the original ivory and rust palette, “Your ticket to what's next.”, five original SVG tickets, the three-photo editorial section, and the dark footer.
+
+The ticket entrance runs for 850 ms with 120, 200, 280, 360, and 440 ms delays. Hover lifts and scales the selected ticket over 450 ms with the original easing and transforms. The entrance releases the transform when it finishes so hover can take over. Reduced motion preserves the resting fan and disables entrance and hover movement.
+
+Login and registration use an ivory form panel and the same concert photo on the right. On phones, the decorative image is omitted. Password visibility can be toggled without submitting or changing the entered value. [Asset credits](frontend/ASSETS.md)

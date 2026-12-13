@@ -64,6 +64,6 @@ All 11 API routes; durable PostgreSQL; required React customer/admin flows; book
 
 - [x] Branch from the approved `bf88905` checkpoint and preserve existing history.
 - [x] Verify the public root, protected discovery, and post-authentication destination through RED/GREEN tests.
-- [ ] Implement the locked landing and authentication references, including the five-ticket animation, photography, dark footer, and responsive and reduced-motion behavior.
-- [ ] Compare desktop and mobile renders with the reference, capture screenshots, and complete focused Impeccable and accessibility review.
-- [ ] Verify the final build, update acceptance evidence, and stop before M6.
+- [x] Implement the locked landing and authentication references, including the five-ticket animation, photography, dark footer, and responsive and reduced-motion behavior.
+- [x] Compare desktop and mobile renders with the reference, capture screenshots, and complete focused Impeccable and accessibility review.
+- [x] Verify the final build, update acceptance evidence, and stop before M6.

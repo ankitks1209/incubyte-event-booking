@@ -4,7 +4,7 @@
 - Assessment: TDD Kata: Event Ticket Booking System (four-page official PDF).
 - Deadline: 13 December 2026, 22:00 IST; internal submission target 19:00 IST.
 - M1 environment and backend foundation acceptance passed on 2026-12-13 IST. Development migrations passed on local PostgreSQL 18.7. The Neon test result is historical. The approved local-only transition passed the full local suite (11 tests and 10 subtests).
-- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 and M4 passed local acceptance. M5 implementation and its local acceptance audit are complete on `m5-evently-frontend`. M6 awaits approval.
+- M2 accounts and authentication passed acceptance on 2026-12-13 IST at `a068775`. M3 and M4 passed local acceptance. M5 passed at `bf88905`. M5.1 passed its local acceptance audit on `m5-1-evently-brand`. M6 awaits approval.
 - Learning goal: Ankit wants to learn Django through hands-on implementation and be able to explain all engineering decisions. Do not substitute FastAPI or blindly generate code.
 
 ## Source of truth
@@ -245,4 +245,14 @@ M5 stops at local acceptance. M6 is the next approval gate.
 
 M5.1 is on `m5-1-evently-brand`, branched from approved M5 commit `bf88905`. RED `aafc88d` reproduced three routing failures. GREEN `e52c897` made `/` public, moved protected discovery to `/discover`, and retained destination paths, query strings, and fragments through authentication. A booking destination passes through both registration and sign-in.
 
-`npm --prefix frontend test` passed 13 tests, including the existing nine. The Vite production build succeeded. `./scripts/test-local -q` passed 142 tests and 10 subtests with the existing settings-reload warning. The public root is a routing scaffold pending the locked landing and authentication reference source. M5.1 visual implementation and acceptance remain open.
+`npm --prefix frontend test` passed 13 tests, including the existing nine. The Vite production build succeeded. `./scripts/test-local -q` passed 142 tests and 10 subtests with the existing settings-reload warning. The public root at that checkpoint was a routing scaffold.
+
+
+### M5.1 visual acceptance
+
+- The supplied `evently-reference/` source governed the React port. RED `79405b8` reproduced four failures for the missing landing and account controls. GREEN `890f0ff` implements the original SVG artwork, approved type and palette, editorial photography, dark footer, and split-screen login and registration. No backend code or dependency changes were needed.
+- Headless Chrome compared the app against the standalone source at 390, 768, and 1440 px with the same local fonts and photographs. All five SVG element trees matched. The largest measured difference across the header, headline, hero, gallery, editorial section, and footer bounds was 4 CSS px.
+- Chrome verified all five staggered delays, 850 ms entrance, 450 ms hover, reversion to the resting fan, and disabled motion under the reduced-motion setting. Impeccable's focused detector returned no findings. Axe reported zero violations in nine landing, login and registration states. The local Chrome suite also reran the accepted M5 flows through Django and PostgreSQL and passed.
+- The final frontend suite passed 16 tests, the production build succeeded, and the backend passed 142 tests plus 10 subtests with its existing settings-reload warning. The M5 checkpoint remains a Git ancestor. The [README](README.md) links the captured desktop and mobile screenshots.
+
+M5.1 is complete locally. M6 has not started.
