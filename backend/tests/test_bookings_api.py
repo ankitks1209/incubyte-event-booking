@@ -439,3 +439,21 @@ def test_booking_checks_start_time_again_after_lock_wait(owner, make_event, monk
     event.refresh_from_db()
     assert event.available_seats == 4
     assert not Booking.objects.exists()
+
+
+@pytest.mark.django_db
+def test_inventory_capacity_reserves_room_for_cancellations(customer, staff, make_event):
+    maximum = 2_147_483_647
+    event = make_event(available_seats=maximum, ticket_price=Decimal("9999999999.99"))
+    booked = book(customer, event, {"tickets": maximum})
+    assert booked.status_code == 201
+    assert booked.data["total_price"] == "21474836469978525163.53"
+
+    increment = staff.post(f"{EVENTS}/{event.pk}/add-seats", {"seats": 1}, format="json")
+
+    assert increment.status_code == 409
+    event.refresh_from_db()
+    assert event.available_seats == 0
+    assert cancel(customer, booked.data["id"]).status_code == 200
+    event.refresh_from_db()
+    assert event.available_seats == maximum
