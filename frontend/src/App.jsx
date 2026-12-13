@@ -8,21 +8,30 @@ import { Landing, LandingFooter, LandingHeader } from './Landing'
 import { SessionProvider, useSession } from './session'
 import { ErrorNotice } from './shared'
 
-function AccountForm({ register = false, organizer = false }) {
+const signInRoles = [
+  ['customer', 'Customer'],
+  ['organizer', 'Event Organizer'],
+  ['administrator', 'Administrator'],
+]
+
+function AccountForm({ register = false, defaultRole = 'customer' }) {
   const { api, signIn, expired, user } = useSession()
   const navigate = useNavigate()
   const location = useLocation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [showPassword, setShowPassword] = useState(false)
-  const next = location.state?.from || (organizer ? '/admin' : '/discover')
+  const [role, setRole] = useState(defaultRole)
+  const customerDestination = location.state?.from || '/discover'
+  const next = role === 'customer' ? customerDestination : '/admin'
 
   if (user) return <Navigate to={next} replace />
 
   async function submit(event) {
     event.preventDefault()
     if (busy) return
-    const credentials = Object.fromEntries(new FormData(event.currentTarget))
+    const form = new FormData(event.currentTarget)
+    const credentials = { email: form.get('email'), password: form.get('password') }
     setError(null)
     setBusy(true)
     try {
@@ -30,7 +39,7 @@ function AccountForm({ register = false, organizer = false }) {
         await api.publicRequest('/api/auth/register', { method: 'POST', body: credentials })
         navigate('/login', { replace: true, state: { from: next, registered: true } })
       } else {
-        await signIn(credentials)
+        await signIn(credentials, role)
         navigate(next, { replace: true })
       }
     } catch (failure) {
@@ -44,12 +53,20 @@ function AccountForm({ register = false, organizer = false }) {
     <div className="auth-panel">
       <Link className="brand-wordmark" to="/" aria-label="Evently home">Evently<span>.</span></Link>
       <div className="auth-content">
-        <h1 id="auth-heading">{organizer ? 'Organizer sign-in' : register ? 'Make your next plan.' : 'Welcome back.'}</h1>
-        {organizer && <p className="auth-description">Use your staff account to create events and manage ticket availability.</p>}
+        <h1 id="auth-heading">{register ? 'Make your next plan.' : 'Welcome back.'}</h1>
         {register && <p className="auth-description">Create an Evently account to explore events and book tickets.</p>}
         {!register && location.state?.registered && <p role="status">Account created. Sign in to continue.</p>}
         {!register && expired && <p role="status">Your session expired. Sign in to continue.</p>}
         <form className="stack" onSubmit={submit}>
+          {!register && <fieldset className="auth-roles" disabled={busy}>
+            <legend>Sign in as</legend>
+            <div>
+              {signInRoles.map(([value, label]) => <label key={value}>
+                <input type="radio" name="role" value={value} checked={role === value}
+                  onChange={() => { setRole(value); setError(null) }} />{label}
+              </label>)}
+            </div>
+          </fieldset>}
           <label>Email<input name="email" type="email" autoComplete="email" required /></label>
           <div className="auth-password">
             <label htmlFor="account-password">Password</label>
@@ -66,9 +83,7 @@ function AccountForm({ register = false, organizer = false }) {
           <ErrorNotice error={error} />
           <button className="button primary" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>
         </form>
-        {organizer
-          ? <Link className="text-button" to="/login">Customer sign-in</Link>
-          : <Link className="text-button" to={register ? '/login' : '/register'} state={{ from: next }}>
+        {role === 'customer' && <Link className="text-button" to={register ? '/login' : '/register'} state={{ from: customerDestination }}>
             {register ? 'Already registered? Sign in' : 'Create an account'}
           </Link>}
       </div>
@@ -80,7 +95,8 @@ function AccountForm({ register = false, organizer = false }) {
 function RequireAccount({ children, staff = false }) {
   const { user } = useSession()
   const { pathname, search, hash } = useLocation()
-  if (!user) return <Navigate to={staff ? "/organizer/sign-in" : "/login"} replace state={{ from: pathname + search + hash }} />
+  if (!user) return <Navigate to={staff ? '/organizer/sign-in' : '/login'} replace
+    state={staff ? undefined : { from: pathname + search + hash }} />
   if (staff && !user.is_staff) return <section className="wrap page">
     <h1>Staff access required</h1>
     <p>Sign out and use a staff account to manage events.</p>
@@ -112,7 +128,7 @@ function Shell() {
     <main id="main" ref={main} tabIndex={-1}>
       <Routes>
         <Route path="/login" element={<AccountForm key="login" />} />
-        <Route path="/organizer/sign-in" element={<AccountForm key="organizer" organizer />} />
+        <Route path="/organizer/sign-in" element={<AccountForm key="organizer" defaultRole="organizer" />} />
         <Route path="/register" element={<AccountForm key="register" register />} />
         <Route path="/" element={<Landing />} />
         <Route path="/discover" element={<RequireAccount><Home /></RequireAccount>} />

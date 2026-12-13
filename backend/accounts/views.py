@@ -20,4 +20,8 @@ class IdentityView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({"email": request.user.email, "is_staff": request.user.is_staff})
+        return Response({
+            "email": request.user.email,
+            "is_staff": request.user.is_staff,
+            "is_superuser": request.user.is_superuser,
+        })
