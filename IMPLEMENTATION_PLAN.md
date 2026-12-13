@@ -93,4 +93,12 @@ All 11 API routes; durable PostgreSQL; required React customer/admin flows; book
 - [x] Verify the final two-role login, README setup, demo catalogue repeatability and private organizer provisioning.
 - [x] Audit tracked paths and branch ancestry, and rehearse fast-forward integration in a disposable clone.
 - [ ] Verify a hosted Actions run after an approved remote is available. Production deployment is optional and requires separate approval.
-- [ ] Stop before M8. Preserve the original AI-session records and audit the final archive before preparing the submission handoff.
+- [x] Stop before M8 until the organizer correction and submission preparation are approved.
+
+## M8 handoff checklist
+
+- [x] Verify the original assessment and fast-forward the approved application history into local `main`.
+- [x] Check the frozen application, README, screenshots, setup instructions, test evidence and co-authorship.
+- [x] Collect and review the six original-format local Codex sessions.
+- [ ] Add the manually exported ChatGPT originals and reconcile any other assessment AI sessions against the archive.
+- [ ] Build and verify the submission bundle after the complete archive is committed. Submission requires separate approval.

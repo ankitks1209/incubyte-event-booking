@@ -240,3 +240,5 @@ During M6, Codex reran the suites, built the app from a clean checkout, and audi
 During M7, Codex implemented and tested the unified sign-in and configured the workflow around the existing database isolation guard. Local workflow verification and Linux dependency resolution were recorded separately from a hosted CI run.
 
 For the organizer correction, Codex added routing regression tests, separated the layout, and verified the rendered workspace with Impeccable and Chrome.
+
+The failing test runs helped distinguish missing behavior from environment problems before implementation. PostgreSQL, the browser walkthroughs, and manual acceptance were used to verify the result. The [session archive](prompts/) tracks the original-format evidence and any records still awaiting export.
